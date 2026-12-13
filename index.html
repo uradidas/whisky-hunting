@@ -61,7 +61,10 @@ h2 i{width:8px;height:8px;border-radius:50%;display:inline-block;align-self:cent
 .detail{display:none;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.card.open .detail{display:block}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:13px;margin:0}.kv dt{color:var(--sub)}.kv dd{margin:0;text-align:right;font-weight:600}
 .tn{font-size:13px;margin:6px 0 8px;color:var(--fg)}.tn b{color:var(--sub);font-weight:500;margin-right:4px}
-.chart{width:100%;height:96px;margin:6px 0;display:block}.chart path{fill:none;stroke:var(--acc);stroke-width:2}.chart circle.e{fill:var(--acc)}
+.chart{width:100%;height:96px;margin:6px 0;display:block}.chart path{fill:none;stroke-width:2}
+.lg{display:flex;gap:12px;font-size:12px;color:var(--sub);margin:-2px 0 4px}.lg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.alt{font-size:12px;color:var(--sub);margin-top:2px}.alt .up{font-weight:700}
+.cmp.of td{vertical-align:middle}
 .chart text{font-size:10px;fill:var(--sub)}.chart .hit{fill:transparent}.chart .hit:hover{fill:var(--acc);fill-opacity:.25}
 .link{display:inline-block;margin-top:8px;font-size:13px;color:var(--acc);font-weight:700;text-decoration:none;padding:6px 0}
 .cmp{width:100%;border-collapse:collapse;font-size:13px}.cmp td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}.cmp td.n{text-align:right;white-space:nowrap}
@@ -140,42 +143,57 @@ async function initStore(){
 }
 
 /* ---------- 그리기 ---------- */
-function chart(h,lo,hi){
-  if(!h||h.length<2) return `<div class="why">가격 이력 ${h?h.length:0}일째예요. 매일 쌓여서 1년 추이가 됩니다.</div>`;
-  const Wd=320,H=96,t0=Date.parse(h[0][0]),t1=Date.parse(h[h.length-1][0]),r=(hi-lo)||1;
+const LINE=['var(--acc)','var(--blue)'];
+function chart(offers){
+  const S=offers.filter(o=>o.hist&&o.hist.length), n=Math.max(0,...S.map(o=>o.hist.length));
+  if(n<2) return `<div class="why">가격 이력 ${n}일째예요. 매일 쌓여서 1년 추이가 됩니다.</div>`;
+  const all=S.flatMap(o=>o.hist), ps=all.map(x=>x[1]), lo=Math.min(...ps), hi=Math.max(...ps), r=(hi-lo)||1;
+  const ts=all.map(x=>Date.parse(x[0])), t0=Math.min(...ts), t1=Math.max(...ts), Wd=320, H=110;
   const X=d=>12+(Date.parse(d)-t0)/((t1-t0)||1)*(Wd-24), Y=p=>H-18-(p-lo)/r*(H-34);
-  const pts=h.map(([d,p])=>[X(d),Y(p),d,p]), last=pts[pts.length-1];
-  const path=pts.map((a,i)=>(i?'L':'M')+a[0].toFixed(1)+','+a[1].toFixed(1)).join(' ');
-  return `<svg class="chart" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="1년 가격 추이 ${won(lo)}~${won(hi)}">
-  <path d="${path}"/><circle class="e" cx="${last[0]}" cy="${last[1]}" r="3.5"/>
-  ${pts.map(a=>`<circle class="hit" cx="${a[0]}" cy="${a[1]}" r="9"><title>${a[2]} · ${won(a[3])}</title></circle>`).join('')}
+  const d0=new Date(t0).toISOString().slice(5,10), d1=new Date(t1).toISOString().slice(5,10);
+  const lines=S.map((o,k)=>{const pts=o.hist.map(([d,p])=>[X(d),Y(p),d,p]), last=pts[pts.length-1];
+    return `<path d="${pts.map((a,i)=>(i?'L':'M')+a[0].toFixed(1)+','+a[1].toFixed(1)).join(' ')}" style="stroke:${LINE[k]}"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="4" style="fill:${LINE[k]};stroke:var(--card);stroke-width:2"/>
+    ${pts.map(a=>`<circle class="hit" cx="${a[0]}" cy="${a[1]}" r="9"><title>${esc(SHORT(o.shop))} ${a[2]} · ${won(a[3])}</title></circle>`).join('')}`}).join('');
+  const legend=S.length>1?`<div class="lg">${S.map((o,k)=>`<span><i style="background:${LINE[k]}"></i>${esc(SHORT(o.shop))}</span>`).join('')}</div>`:'';
+  return `<svg class="chart" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="1년 가격 추이 ${won(lo)}~${won(hi)}">${lines}
   <text x="2" y="10">최고 ${won(hi)}</text><text x="2" y="${H-3}">최저 ${won(lo)}</text>
-  <text x="${Wd-2}" y="${H-3}" text-anchor="end">${h[0][0].slice(5)} ~ ${h[h.length-1][0].slice(5)}</text></svg>`;
+  <text x="${Wd-2}" y="${H-3}" text-anchor="end">${d0} ~ ${d1}</text></svg>${legend}`;
 }
 const stTag=s=>`<span class="st"><i style="background:var(${SC[s]||'--sub'})"></i>${esc(s)}</span>`;
 const hitTarget=it=>{const w=W[it.top];return w&&w.target&&it.price<=w.target};
+const anyChg=it=>it.offers.some(o=>o.chg);
+function offerTable(it){
+  const best=it.offers[0].price, cheaper=it.offers.length>1&&it.offers[1].price>best;
+  return `<table class="cmp of">${it.offers.map((o,k)=>{const d=o.price-best;
+    return `<tr><td><b>${esc(SHORT(o.shop))}</b>${o.urgent?` <span class="shop">재고 ${o.stock}</span>`:''}${o.chg?` <span class="chg ${o.chg>0?'up':'dn'}">${o.chg>0?'▲':'▼'}${Math.abs(o.chg)}%</span>`:''}</td>
+    <td class="n ${k===0&&cheaper?'win':''}">${won(o.price)}${k>0?`<br><span class="shop">${d>0?'+'+won(d):'같은 값'}</span>`:cheaper?'<br><span class="shop">최저</span>':''}</td>
+    <td class="n">${/^https:\/\//.test(o.link)?`<a class="link" style="margin:0;padding:6px 4px" href="${esc(o.link)}" target="_blank" rel="noopener">보기</a>`:''}</td></tr>`}).join('')}</table>`;
+}
 function card(it,mode){
   const c=it.chg==null?'':`<span class="chg ${it.chg>0?'up':'dn'}">${it.chg>0?'▲':'▼'}${Math.abs(it.chg)}%</span>`;
   const df=it.df.map(d=>`<tr><td>${esc(d.shop)} · ${esc(d.name)}${d.soldout?' (품절)':''}</td><td class="n">${won(d.krw)}<br><span class="shop">700ml ${won(d.p700)}</span></td></tr>`).join('');
-  const o=it.other, on=!!W[it.top];
+  const on=!!W[it.top], two=it.offers.length>1, same=two&&it.offers[1].price===it.price;
   const notes=it.notes?`<div class="tn"><b>테이스팅</b>${esc(it.notes)}</div>`:'';
+  const where=two?(same?'두 매장 같은 값':`최저 · ${esc(SHORT(it.shop))}`):esc(SHORT(it.shop))+'에만 있음';
+  const alt=two&&!same?`<div class="alt">${esc(SHORT(it.offers[1].shop))} ${won(it.offers[1].price)} <span class="up">+${won(it.offers[1].price-it.price)}</span></div>`:'';
   return `<div class="card" tabindex="0" role="button" aria-expanded="false">
   <button class="heart ${on?'on':''}" data-top="${esc(it.top)}" data-name="${esc(it.name)}" aria-pressed="${on}" aria-label="관심목록에 ${on?'빼기':'담기'}">${ICON_HEART}</button>
   <div class="thumb" style="background-image:url('${esc(it.img)}')">${esc(it.name.replace(/^(더|the)\s+/i,'').replace(/^\[.*?\]\s*/,'').slice(0,1))}</div><div class="body">
-  <div class="shop">${esc(it.shop)}${it.abv?' · '+esc(it.abv):''}</div><div class="nm">${esc(it.name)}</div>
+  <div class="shop">${where}${it.abv?' · '+esc(it.abv):''}</div><div class="nm">${esc(it.name)}</div>
   <div class="sty">${it.tags.map(stTag).join('')}</div>
   <div class="row"><span class="pr">${won(it.price)}</span>${c}<span class="badge b${SIG[it.sig]}">${it.sig}</span>
   ${hitTarget(it)?'<span class="tag" style="border-color:var(--red);color:var(--red)">목표가 도달</span>':''}
   ${mode==='rec'?`<span class="tag">추천 ${it.recRank}위</span>`:''}${it.isNew?'<span class="tag">NEW</span>':''}${it.urgent?`<span class="tag">재고 ${it.stock}</span>`:''}</div>
+  ${alt}
   ${mode==='rec'?`<div class="why">${it.recWhy.map(esc).join(' · ')}</div>`:it.why.length?`<div class="why">${it.why.map(esc).join(' · ')}</div>`:''}
-  <div class="detail">${notes}
-   <b style="font-size:13px">1년 추이</b>${chart(it.hist,it.lo,it.hi)}
-   <dl class="kv"><dt>매장가 / 혜택가</dt><dd>${won(it.price)} / ${won(it.benefit)}</dd>
-   <dt>700ml 환산</dt><dd>${won(it.p700)} (${it.vol}ml)</dd>
-   ${o?`<dt>${esc(o.shop)}</dt><dd class="${o.diff>0?'win':''}">${won(o.price)} ${o.diff>0?'(여기가 쌈)':o.diff<0?'(저기가 쌈)':'(같음)'}</dd>`:''}
+  <div class="detail">
+   <b style="font-size:13px">매장별 가격</b>${offerTable(it)}
+   <b style="font-size:13px;display:block;margin-top:10px">1년 추이</b>${chart(it.offers)}
+   ${notes}
+   <dl class="kv"><dt>700ml 환산 (최저가)</dt><dd>${won(it.p700)} (${it.vol}ml)</dd>
    ${it.dfDiff!=null?`<dt>면세점 대비</dt><dd>${it.dfDiff>0?'+':''}${it.dfDiff}%</dd>`:''}</dl>
-   ${df?`<table class="cmp" style="margin-top:6px">${df}</table>`:''}
-   ${/^https:\/\//.test(it.link)?`<a class="link" href="${esc(it.link)}" target="_blank" rel="noopener">매장 상품 페이지 →</a>`:''}
+   ${df?`<b style="font-size:13px;display:block;margin-top:10px">면세점</b><table class="cmp">${df}</table>`:''}
   </div></div></div>`;
 }
 /* ---------- 검색: 띄어쓰기·기호 무시, 영어 이름, 흔한 다른 철자 ---------- */
@@ -194,20 +212,20 @@ const SORTS={rec:(a,b)=>SIG[a.sig]-SIG[b.sig]||(a.dfDiff??999)-(b.dfDiff??999)||
 function renderToday(I){
   let h=''; const n=k=>D.items.filter(i=>i.sig===k).length;
   const hits=I.filter(hitTarget);
-  h+=`<div class="stats"><div class="stat"><b style="color:var(--red)">${n('지금 사라')}</b><span>지금 사라</span></div><div class="stat"><b style="color:var(--green)">${n('사도 좋음')}</b><span>사도 좋음</span></div><div class="stat"><b>${D.items.filter(i=>i.isNew).length}</b><span>신상품</span></div><div class="stat"><b>${D.items.filter(i=>i.chg).length}</b><span>가격 변동</span></div></div>`;
+  h+=`<div class="stats"><div class="stat"><b style="color:var(--red)">${n('지금 사라')}</b><span>지금 사라</span></div><div class="stat"><b style="color:var(--green)">${n('사도 좋음')}</b><span>사도 좋음</span></div><div class="stat"><b>${D.items.filter(i=>i.isNew).length}</b><span>신상품</span></div><div class="stat"><b>${D.items.filter(anyChg).length}</b><span>가격 변동</span></div></div>`;
   if(D.firstRun) h+=`<div class="note">첫 수집일이에요. 가격 변동·신상품·1년 최저는 내일부터 계산되고, 오늘은 면세점·두 매장 비교만 반영했어요.</div>`;
   if(hits.length) h+=`<h2>${dot('var(--red)')}관심 목표가 도달</h2>`+list(hits,'');
   h+=`<h2>${dot('var(--red)')}지금 사라<small>면세점보다 쌈 · 1년 최저 · 급락</small></h2>`+list(I.filter(i=>i.sig==='지금 사라'),'오늘은 꼭 살 만한 게 없어요');
   D.shops.forEach(s=>{const r=I.filter(i=>i.recRank&&i.shop===s).sort((a,b)=>a.recRank-b.recRank); h+=`<h2>${dot('var(--acc)')}${esc(SHORT(s))} 추천<small>면세점·다른 매장 대비 · 매장 특가 · 평점</small></h2>`+list(r,'추천할 만한 게 없어요','rec')});
   const nw=I.filter(i=>i.isNew&&!i.noRec); if(nw.length) h+=`<h2>${dot('var(--acc)')}새로 올라온 술</h2>`+list(nw,'');
-  const mv=I.filter(i=>i.chg).sort((a,b)=>a.chg-b.chg); if(mv.length) h+=`<h2>${dot('var(--blue)')}가격 변동</h2>`+list(mv,'');
+  const mv=I.filter(anyChg).sort((a,b)=>Math.min(...a.offers.map(o=>o.chg||0))-Math.min(...b.offers.map(o=>o.chg||0))); if(mv.length) h+=`<h2>${dot('var(--blue)')}가격 변동</h2>`+list(mv,'');
   h+=`<h2>${dot('var(--green)')}사도 좋음<small>면세점과 10% 이내 · 내림세</small></h2>`+list(I.filter(i=>i.sig==='사도 좋음').slice(0,40),'없음');
   return h;
 }
 function renderKind(I){
   const cnt=s=>I.filter(i=>!s||i.tags.includes(s)).length;
   let h=`<div class="chips">${['',...D.styles].filter(s=>!s||cnt(s)).map(s=>`<button class="chip ${sty===s?'on':''}" data-sty="${esc(s)}">${s?`<i style="width:7px;height:7px;border-radius:50%;background:var(${SC[s]})"></i>`:''}${esc(s||'전체')}<small>${cnt(s)}</small></button>`).join('')}</div>`;
-  h+=`<div class="chips">${['','지금 사라','사도 좋음','관망','다른 매장이 쌈'].map(c=>`<button class="chip ${sig===c?'on':''}" data-sig="${c}">${c||'모든 신호'}</button>`).join('')}</div>`;
+  h+=`<div class="chips">${['','지금 사라','사도 좋음','관망'].map(c=>`<button class="chip ${sig===c?'on':''}" data-sig="${c}">${c||'모든 신호'}</button>`).join('')}</div>`;
   h+=`<div class="tools"><select id="sort" aria-label="정렬"><option value="rec">추천순</option><option value="low">낮은 가격순</option><option value="high">높은 가격순</option><option value="duty">면세점 대비순</option></select></div>`;
   const r=I.filter(i=>(!sty||i.tags.includes(sty))&&(!sig||i.sig===sig)).sort(SORTS[sort]);
   h+=`<h2>${esc(sty||'전체')}<small>${r.length}개${r.length>200?' · 앞 200개':''} · ${won(D.minPrice)} 이상</small></h2>`+list(r.slice(0,200),'해당하는 술이 없어요');
@@ -219,13 +237,10 @@ function renderCmp(I){
     const d=I.filter(i=>i.dfDiff!=null).sort((a,b)=>a.dfDiff-b.dfDiff);
     h+=`<h2>면세점과 비교<small>${d.length}개 · 롯데·신라 · 700ml 환산 · 면세점과 가까운 순</small></h2>`+list(d,'면세점과 이름이 맞는 상품이 없어요');
   } else {
-    const seen=new Set(), rows=[];
-    I.filter(i=>i.other).sort((a,b)=>Math.abs(b.other.price-b.price)-Math.abs(a.other.price-a.price)).forEach(i=>{if(!seen.has(i.top)){seen.add(i.top);rows.push(i)}});
-    const names=D.shops.map(SHORT);
-    h+=`<h2>두 매장 모두 있는 술<small>${rows.length}개 · 가격 차이 큰 순 · 초록이 더 쌈</small></h2>`;
-    h+=rows.length?`<div class="list"><div class="card" style="cursor:default;display:block"><table class="cmp">${rows.map(i=>{
-      const p={[SHORT(i.shop)]:i.price,[SHORT(i.other.shop)]:i.other.price}, a=p[names[0]], b=p[names[1]];
-      return `<tr><td>${esc(i.name)}<div class="sty">${i.tags.map(stTag).join('')}</div></td><td class="n ${a<b?'win':''}">${esc(names[0])}<br>${won(a)}</td><td class="n ${b<a?'win':''}">${esc(names[1])}<br>${won(b)}</td></tr>`}).join('')}</table></div></div>`:'<div class="empty">겹치는 상품이 없어요</div>';
+    const rows=I.filter(i=>i.offers.length>1).sort((a,b)=>(b.offers[1].price-b.price)-(a.offers[1].price-a.price));
+    const cnt=s=>rows.filter(i=>i.shop===s&&i.offers[1].price>i.price).length;
+    h+=`<h2>두 매장 모두 있는 술<small>${rows.length}개 · 가격 차이 큰 순 · ${D.shops.map(s=>`${esc(SHORT(s))}가 쌈 ${cnt(s)}`).join(' · ')}</small></h2>`;
+    h+=list(rows,'겹치는 상품이 없어요');
   }
   return h;
 }
