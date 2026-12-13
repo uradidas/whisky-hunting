@@ -75,6 +75,10 @@ h2 i{width:8px;height:8px;border-radius:50%;display:inline-block;align-self:cent
 .cmp{width:100%;border-collapse:collapse;font-size:13px}.cmp td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}.cmp td.n{text-align:right;white-space:nowrap}
 .win{color:var(--green);font-weight:700}
 .wl{background:var(--card);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.wcard{display:flex;flex-direction:column;gap:0}.wcard .card{border-bottom-left-radius:0;border-bottom-right-radius:0}
+details.wl{border-radius:0 0 14px 14px;border-top:1px dashed var(--line);padding:8px 12px 10px}details.wl summary{font-size:13px;color:var(--sub);cursor:pointer;list-style:none;min-height:28px;display:flex;align-items:center;gap:6px}details.wl summary::-webkit-details-marker{display:none}details.wl[open] summary{margin-bottom:4px}
+.wsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 16px 0}
+.goalhit{color:var(--red);font-weight:700}
 .wl .top{display:flex;gap:8px;align-items:flex-start}.wl .top .nm{flex:1;padding-right:0;margin:0}
 .wl .rm{border:0;background:none;color:var(--sub);font:inherit;font-size:12px;cursor:pointer;padding:6px;min-height:32px}
 .wl .now{font-size:13px;color:var(--sub)}.wl .now b{color:var(--fg)}
@@ -102,9 +106,9 @@ footer{color:var(--sub);font-size:11px;padding:16px;text-align:center}
 <nav aria-label="화면"><div class="in">
 <button data-t="today" class="on"><svg viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 3"/></svg>오늘</button>
 <button data-t="pair"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 8h3"/></svg>추천</button>
-<button data-t="cmp"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M4 8h6M14 16h6M4 8l3-4 3 4M14 16l3 4 3-4"/></svg>비교</button>
-<button data-t="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색</button>
 <button data-t="watch"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>관심</button>
+<button data-t="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색</button>
+<button data-t="cmp"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M4 8h6M14 16h6M4 8l3-4 3 4M14 16l3 4 3-4"/></svg>비교</button>
 </div></nav>
 <script>
 {
@@ -195,7 +199,7 @@ function card(it,mode){
   ${hitTarget(it)?'<span class="tag" style="border-color:var(--red);color:var(--red)">목표가 도달</span>':''}
   ${mode==='rec'?`<span class="tag">추천 ${it._rk||it.recRank}위</span>`:''}${it.isNew?'<span class="tag">NEW</span>':''}${it.urgent?`<span class="tag">재고 ${it.stock}</span>`:''}</div>
   ${alt}
-  ${mode==='rec'?`<div class="why">${it.recWhy.map(esc).join(' · ')}</div>`:mode==='pair'&&it._pw?`<div class="why">${it._pw.map(esc).join(' · ')}</div>`:it.why.length?`<div class="why">${it.why.map(esc).join(' · ')}</div>`:''}
+  ${mode==='rec'?`<div class="why">${it.recWhy.map(esc).join(' · ')}</div>`:mode==='pair'&&it._pw?`<div class="why">${it._pw.map(esc).join(' · ')}</div>`:mode==='watch'&&it._wn?`<div class="why">${it._wn}</div>`:it.why.length?`<div class="why">${it.why.map(esc).join(' · ')}</div>`:''}
   <div class="detail">
    <b style="font-size:13px">매장별 가격</b>${offerTable(it)}
    <b style="font-size:13px;display:block;margin-top:10px">1년 추이</b>${chart(it.offers)}
@@ -263,21 +267,29 @@ function renderCmp(I){
   return h;
 }
 function renderWatch(){
-  const ids=Object.keys(W).sort((a,b)=>(W[b].added||'').localeCompare(W[a].added||''));
-  let h=notifyPanel()+`<h2>관심목록<small>${ids.length}개 · ${store?'이 페이지에 저장 (어느 기기에서나 같음)':'이 핸드폰에 저장'}</small></h2>`;
-  if(!ids.length) return h+`<div class="empty">카드 오른쪽 위 ♡ 를 누르면 여기에 담겨요.<br>목표가를 적어 두면 그 값 이하로 내려온 날 '오늘' 맨 위와 아침 알림에 떠요.</div>`;
-  h+='<div class="list">'+ids.map(id=>{
-    const w=W[id], now=D.items.filter(i=>i.top===id).sort((a,b)=>a.price-b.price), best=now[0];
-    const st=best?`<div class="now">오늘 ${now.map(i=>`${esc(SHORT(i.shop))} <b>${won(i.price)}</b>`).join(' · ')}${best.dfDiff!=null?` · 면세 대비 ${best.dfDiff>0?'+':''}${best.dfDiff}%`:''}</div>`:'<div class="now">오늘 두 매장에 없음 (품절 또는 내림)</div>';
-    const hit=best&&w.target&&best.price<=w.target;
-    return `<div class="wl" data-top="${esc(id)}"><div class="top"><div class="nm">${esc(w.name)}</div><button class="rm" data-rm="${esc(id)}">빼기</button></div>
-    ${best?`<div class="sty">${best.tags.map(stTag).join('')}</div>`:''}${st}
-    ${hit?`<div class="goal">목표가 ${won(w.target)} 도달 — 지금 사라</div>`:''}
+  const ids=Object.keys(W);
+  let h='';
+  if(!ids.length) return `<h2>관심<small>♡ 누른 술의 지금 가격</small></h2><div class="empty">카드 오른쪽 위 ♡ 를 누르면 여기에 담겨요.<br>목표가를 적어 두면 그 값 이하로 내려온 날 '오늘' 맨 위와 아침 알림에 떠요.</div>`+notifyPanel();
+  const rows=ids.map(id=>{const w=W[id], it=D.items.find(i=>i.top===id); return {id,w,it}});
+  const on=rows.filter(r=>r.it), off=rows.filter(r=>!r.it);
+  const hitN=on.filter(r=>r.w.target&&r.it.price<=r.w.target).length, buyN=on.filter(r=>r.it.sig==='지금 사라').length;
+  h+=`<div class="wsum"><div class="stat"><b>${ids.length}</b><span>담은 술</span></div><div class="stat"><b style="color:var(--red)">${hitN}</b><span>목표가 도달</span></div><div class="stat"><b style="color:var(--red)">${buyN}</b><span>지금 사라</span></div></div>`;
+  const rank=r=>(r.w.target&&r.it.price<=r.w.target?0:r.it.sig==='지금 사라'?1:r.it.sig==='사도 좋음'?2:3);
+  on.sort((a,b)=>rank(a)-rank(b)||(b.w.added||'').localeCompare(a.w.added||''));
+  h+=`<h2>지금 가격<small>${on.length}개 · 두 매장 중 싼 값 · 누르면 추이·다른 매장</small></h2><div class="list">`+on.map(({id,w,it})=>{
+    const ns=[];
+    if(w.target){const d=it.price-w.target; ns.push(d<=0?`<span class="goalhit">목표가 ${won(w.target)} 도달</span>`:`목표가 ${won(w.target)}까지 ${won(d)}`)}
+    if(w.p0&&w.p0!==it.price){const d=it.price-w.p0; ns.push(`담은 날(${esc((w.added||'').slice(5).replace('-','/'))})보다 ${d<0?'':'+'}${won(d)}`)}
+    if(w.memo) ns.push('메모: '+esc(w.memo));
+    it._wn=ns.join(' · ');
+    return `<div class="wcard">${card(it,'watch')}<details class="wl" data-top="${esc(id)}"><summary>목표가·메모 ${w.target?'· '+won(w.target):'적기'}</summary>
     <label>목표가<input inputmode="numeric" data-f="target" value="${w.target?Number(w.target).toLocaleString('ko-KR'):''}" placeholder="예: 150,000" aria-label="${esc(w.name)} 목표가"></label>
-    <label>메모<input data-f="memo" value="${esc(w.memo||'')}" placeholder="선물용, 한 병 더 등" aria-label="${esc(w.name)} 메모"></label></div>`}).join('')+'</div>';
+    <label>메모<input data-f="memo" value="${esc(w.memo||'')}" placeholder="선물용, 한 병 더 등" aria-label="${esc(w.name)} 메모"></label>
+    <button class="rm" data-rm="${esc(id)}">관심에서 빼기</button></details></div>`}).join('')+'</div>';
+  if(off.length) h+=`<h2>오늘 두 매장에 없음<small>품절 또는 내림</small></h2><div class="list">`+off.map(({id,w})=>`<div class="wl" data-top="${esc(id)}"><div class="top"><div class="nm">${esc(w.name)}</div><button class="rm" data-rm="${esc(id)}">빼기</button></div>${w.target?`<div class="now">목표가 ${won(w.target)}</div>`:''}</div>`).join('')+'</div>';
+  h+=notifyPanel();
   return h;
 }
-/* ---------- 알림 (설치형 웹앱만) ---------- */
 let subCode='';
 function notifyPanel(){
   if(MODE!=='pwa') return '';
@@ -352,7 +364,7 @@ function boot(d){
 /* ---------- 이벤트 ---------- */
 $('#main').addEventListener('click',e=>{
   const hb=e.target.closest('.heart');
-  if(hb){e.stopPropagation();const t=hb.dataset.top;putWatch(t,W[t]?null:{top:t,name:hb.dataset.name,target:null,memo:'',added:today()});hb.classList.toggle('on',!!W[t]);hb.setAttribute('aria-pressed',!!W[t]);return}
+  if(hb){e.stopPropagation();const t=hb.dataset.top;putWatch(t,W[t]?null:{top:t,name:hb.dataset.name,target:null,memo:'',added:today(),p0:(D.items.find(i=>i.top===t)||{}).price||null});hb.classList.toggle('on',!!W[t]);hb.setAttribute('aria-pressed',!!W[t]);if(tab==='watch')render();return}
   const jb=e.target.closest('[data-jump]'); if(jb){jump(jb.dataset.jump);return}
   const ch=e.target.closest('[data-sty]'); if(ch){sty=ch.dataset.sty;kindN=10;render();return}
   const mo=e.target.closest('[data-more]'); if(mo){kindN+=20;render();return}
