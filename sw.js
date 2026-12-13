@@ -37,7 +37,10 @@ async function compose(p) {
   } else if ((p.buy || []).length) {
     title = `지금 사라 ${n.buy}개`;
     p.buy.forEach(b => lines.push(`${b.name} · ${b.shop} ${won(b.price)}`));
+  } else if ((p.rec || []).length) {
+    title = '오늘의 매장별 추천';
   } else title = '오늘은 꼭 살 술 없음';
+  if (!hits.length) (p.rec || []).filter(b => !lines.some(l => l.includes(b.name))).forEach(b => lines.push(`${b.shop} 1위 · ${b.name} ${won(b.price)}`));
   lines.push(`신상품 ${n.new ?? 0} · 가격 변동 ${n.chg ?? 0} · 사도 좋음 ${n.good ?? 0}`);
   return { title, body: lines.join('\n') };
 }
