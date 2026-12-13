@@ -79,7 +79,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.c
 footer{color:var(--sub);font-size:11px;padding:16px;text-align:center}
 </style></head><body><div class="app">
 <header><h1>위스키 <b>노트</b></h1><div class="meta" id="meta">불러오는 중…</div>
-<div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="위스키·꼬냑 이름 검색" autocomplete="off" aria-label="이름 검색"></div></header>
+<div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="이름 검색 (영어·띄어쓰기 상관없음)" autocomplete="off" enterkeyhint="search" aria-label="이름 검색"></div></header>
 <main id="main"></main>
 <footer id="foot"></footer>
 </div>
@@ -169,7 +169,14 @@ function card(it,mode){
    ${/^https:\/\//.test(it.link)?`<a class="link" href="${esc(it.link)}" target="_blank" rel="noopener">매장 상품 페이지 →</a>`:''}
   </div></div></div>`;
 }
-const match=it=>!q||it.name.toLowerCase().includes(q);
+/* ---------- 검색: 띄어쓰기·기호 무시, 영어 이름, 흔한 다른 철자 ---------- */
+const ALIAS=[['맥켈란','맥캘란'],['멕캘란','맥캘란'],['멕켈란','맥캘란'],['쉐리','셰리'],['라프로잌','라프로익'],['탈리스카','탈리스커'],['아드백','아드벡'],
+ ['글렌피딛','글렌피딕'],['발베니','발베니'],['코냑','꼬냑'],['헤네시','헤네시'],['헤네씨','헤네시'],['조니워커','조니워커'],['죠니워커','조니워커'],['쟈니워커','조니워커'],
+ ['글렌리벳','글렌리벳'],['더글렌리벳','글렌리벳'],['야마자키','야마자키'],['야마사키','야마자키'],['부나하벤','부나하벤'],['킬호만','킬호만'],['벤리악','벤리악'],
+ ['라가불린','라가불린'],['쿨일라','쿨일라'],['카올일라','쿨일라'],['보모아','보모어'],['글렌드로낙','글렌드로낙'],['글렌드로나크','글렌드로낙'],['스프링뱅크','스프링뱅크']];
+const norm=s=>{let t=String(s||'').toLowerCase().replace(/[\s\-·.,'’&/()\[\]_]+/g,'');for(const[a,b]of ALIAS)t=t.split(a).join(b);return t.replace(/^(더|the)/,'')};
+const keyOf=it=>it._k||(it._k=norm(it.name)+'|'+norm(it.en));
+const match=it=>!q||keyOf(it).includes(q);
 const list=(arr,empty,mode)=>arr.length?`<div class="list">${arr.map(i=>card(i,mode)).join('')}</div>`:`<div class="empty">${empty}</div>`;
 const dot=c=>`<i style="background:${c}"></i>`;
 const SORTS={rec:(a,b)=>SIG[a.sig]-SIG[b.sig]||(a.dfDiff??999)-(b.dfDiff??999)||a.price-b.price,
@@ -249,9 +256,21 @@ async function subscribe(){
 }
 function render(){
   const I=D.items.filter(match); let h='';
-  if(tab==='today') h=renderToday(I); else if(tab==='kind') h=renderKind(I); else if(tab==='cmp') h=renderCmp(I); else h=renderWatch();
+  if(q&&tab!=='watch') h=renderSearch(I); else if(tab==='today') h=renderToday(I); else if(tab==='kind') h=renderKind(I); else if(tab==='cmp') h=renderCmp(I); else h=renderWatch();
   $('#main').innerHTML=h;
   const so=$('#sort'); if(so){so.value=sort;so.onchange=()=>{sort=so.value;render()}}
+}
+function renderSearch(I){
+  const r=I.slice().sort((a,b)=>(a.recRank?0:1)-(b.recRank?0:1)||SIG[a.sig]-SIG[b.sig]||a.price-b.price);
+  const so=(D.sold||[]).filter(match);
+  let h=`<h2>검색 결과<small>판매중 ${r.length}개${so.length?` · 품절 ${so.length}개`:''}</small></h2>`;
+  h+=r.length?list(r.slice(0,200),''):`<div class="empty">판매중인 술이 없어요.<br>${esc(won(D.minPrice))} 미만이거나 위스키·꼬냑이 아니면 목록에 없어요.</div>`;
+  if(so.length) h+=`<h2>지금 품절<small>마지막 가격</small></h2><div class="list">${so.map(s=>`<div class="card" style="cursor:default;opacity:.75">
+    <div class="thumb" style="background-image:url('${esc(s.img)}')">${esc(s.name.slice(0,1))}</div><div class="body">
+    <div class="shop">${esc(s.shop)} · 품절</div><div class="nm">${esc(s.name)}</div><div class="sty">${(s.tags||[]).map(stTag).join('')}</div>
+    <div class="row"><span class="pr">${won(s.price)}</span></div>
+    ${/^https:\/\//.test(s.link)?`<a class="link" href="${esc(s.link)}" target="_blank" rel="noopener">매장 상품 페이지 →</a>`:''}</div></div>`).join('')}</div>`;
+  return h;
 }
 function setMeta(){$('#meta').textContent=`${D.date} 업데이트 · ${D.shops.join(' · ')} · 관측 ${D.days}일`}
 function boot(d){
@@ -282,7 +301,8 @@ $('#main').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.matches('.wl input')){e.target.blur();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card[role=button]')){e.preventDefault();e.target.click()}
 });
-$('#q').oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
+let qt=null;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{q=norm(e.target.value.trim());window.scrollTo(0,0);render()},150)};
+$('#q').addEventListener('search',()=>{q=norm($('#q').value);render()});
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');tab=b.dataset.t;window.scrollTo(0,0);if(D)render()});
 const INLINE=null;
 if(INLINE) boot(INLINE);
