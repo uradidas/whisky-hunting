@@ -1,5 +1,5 @@
-// 위스키 노트 서비스 워커: 오프라인 보기 + 아침 알림
-const CACHE = 'wn-v3';
+// 위숙희 사냥🏹 서비스 워커: 오프라인 보기 + 아침 알림
+const CACHE = 'wn-v4';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
 const won = v => Number(v).toLocaleString('ko-KR') + '원';
 
 async function compose(p) {
-  if (p.kind !== 'daily') return { title: p.title || '위스키 노트', body: p.body || '' };
+  if (p.kind !== 'daily') return { title: p.title || '위숙희 사냥🏹', body: p.body || '' };
   const n = p.n || {}, lines = [];
   let title, hits = [];
   try {   // 관심목록(핸드폰에만 있음)과 오늘 가격을 맞춰 목표가 도달을 찾는다
