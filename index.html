@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icon2-192.png">
 <meta name="claude:search" content="두 단골 보틀샵의 위스키·꼬냑 가격을 매일 모아 보여 주는 핸드폰용 가격 비교 앱 화면. 오늘 살 만한 술, 피트·쉐리·버번 등 종류별 목록, 두 매장과 면세점 가격 비교, 1년 가격 추이, 하트로 담는 관심목록과 목표가 알림. 흰 바탕에 주황 포인트, 아래 탭 메뉴가 있는 쇼핑 앱 형태.">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f1f5f9,#0b1220);--card:light-dark(#fff,#131c2e);--fg:light-dark(#0f172a,#e8eef7);--sub:light-dark(#64748b,#94a3b8);--line:light-dark(#e2e8f0,#243046);--navy:light-dark(#14284b,#0f1d36);--acc:light-dark(#0f766e,#2dd4bf);--acc2:light-dark(#e6f4f1,#0f2e2b);--red:light-dark(#d93025,#ff6b61);--green:var(--acc);--blue:light-dark(#2563eb,#7aa7f5);--amber:light-dark(#c2410c,#fb923c);
+:root{color-scheme:light dark;--bg:light-dark(#f1f5f9,#0b1220);--card:light-dark(#fff,#131c2e);--fg:light-dark(#0f172a,#e8eef7);--sub:light-dark(#64748b,#94a3b8);--line:light-dark(#e2e8f0,#243046);--navy:light-dark(#14284b,#0f1d36);--ink:light-dark(#14284b,#7dd3fc);--acc:light-dark(#0f766e,#2dd4bf);--acc2:light-dark(#e6f4f1,#0f2e2b);--red:light-dark(#d93025,#ff6b61);--green:var(--acc);--blue:light-dark(#2563eb,#7aa7f5);--amber:light-dark(#c2410c,#fb923c);
 --s-peat:light-dark(#57606a,#9aa4ae);--s-sherry:light-dark(#9f1239,#f17a9b);--s-bourbon:light-dark(#c2410c,#fb923c);--s-malt:light-dark(#a16207,#facc15);--s-blend:light-dark(#6d28d9,#b69cf5);--s-jp:light-dark(#be123c,#ff8aa5);--s-cognac:light-dark(#92400e,#e6a36a);--s-irish:light-dark(#15803d,#6fd48f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -33,7 +33,7 @@ header h1 img{width:34px;height:34px;border-radius:9px;background:#fff;flex:none
 .chip small{color:var(--sub);font-size:11px}
 .chips.wrap{flex-wrap:wrap;overflow:visible}.chips.sub .chip{height:32px;font-size:12.5px;border-style:dashed}.chips.sub .chip.on{border-style:solid}
 .more{display:block;margin:4px 16px 0;width:calc(100% - 32px);height:42px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--acc);font:inherit;font-weight:700;cursor:pointer}
-.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}.chip.on small{color:inherit;opacity:.7}
+.chip.on{background:light-dark(#14284b,#2dd4bf);color:light-dark(#fff,#062420);border-color:transparent;font-weight:700}.chip.on small{color:inherit;opacity:.7}
 .seg{display:grid;grid-template-columns:1fr 1fr;margin:12px 16px 0;background:var(--line);border-radius:10px;padding:3px}
 .seg button{border:0;background:none;color:var(--sub);font:inherit;font-size:14px;height:36px;border-radius:8px;cursor:pointer}
 .seg button.on{background:var(--card);color:var(--fg);font-weight:700}
@@ -226,13 +226,13 @@ function renderToday(I0){
   const buy=I.filter(i=>i.sig==='지금 사라'), good=I.filter(i=>i.sig==='사도 좋음');
   const recs=SHOPS().map((s,k)=>({s,k,r:I.filter(i=>i.shop===s&&i.rec>0).sort((a,b)=>b.rec-a.rec).slice(0,N).map((x,n)=>(x._rk=n+1,x))}));
   const tile=(id,num,label,color)=>`<button class="stat" data-jump="${id}"><b style="color:${color}">${num}</b><span>${esc(label)}</span></button>`;
-  h+=`<div class="stats">${tile('sec-buy',buy.length,'지금 사라','var(--red)')}${tile('sec-good',good.length,'사도 좋음','var(--acc)')}${recs.map(x=>tile('sec-shop'+x.k,x.r.length,TINY(x.s)+' 추천','var(--navy)')).join('')}</div>`;
+  h+=`<div class="stats">${tile('sec-buy',buy.length,'지금 사라','var(--red)')}${tile('sec-good',good.length,'사도 좋음','var(--acc)')}${recs.map(x=>tile('sec-shop'+x.k,x.r.length,TINY(x.s)+' 추천','var(--ink)')).join('')}</div>`;
   h+=`<div class="chips">${['',...D.styles].filter(s=>!s||cnt(s)).map(s=>`<button class="chip ${sty===s?'on':''}" data-sty="${esc(s)}">${s?`<i style="width:7px;height:7px;border-radius:50%;background:var(${SC[s]})"></i>`:''}${esc(s||'전체')}<small>${cnt(s)}</small></button>`).join('')}</div>`;
   const sec=(id,color,title,sub,arr,empty,mode)=>{ if(!arr.length&&(F||!empty)) return ''; return `<h2${id?` id="${id}"`:''}>${dot(color)}${title}${sub?`<small>${sub}</small>`:''}</h2>`+list(arr,empty||'',mode)};
   h+=sec('','var(--red)','관심 목표가 도달','',hits,'');
   h+=sec('sec-buy','var(--red)','지금 사라','면세점보다 쌈 · 1년 최저 · 급락',buy,'오늘은 꼭 살 만한 게 없어요');
   h+=sec('sec-good','var(--acc)','사도 좋음','면세점과 10% 이내 · 내림세',good.slice(0,40),'없음');
-  recs.forEach(x=>{h+=sec('sec-shop'+x.k,'var(--navy)',esc(HEAD(x.s))+' 추천','면세점·다른 매장 대비 · 매장 특가 · 평점',x.r,'추천할 만한 게 없어요','rec')});
+  recs.forEach(x=>{h+=sec('sec-shop'+x.k,'var(--ink)',esc(HEAD(x.s))+' 추천','면세점·다른 매장 대비 · 매장 특가 · 평점',x.r,'추천할 만한 게 없어요','rec')});
   h+=sec('','var(--acc)','새로 올라온 술','',I.filter(i=>i.isNew&&!i.noRec),'');
   h+=sec('','var(--blue)','가격 변동','',I.filter(anyChg).sort((a,b)=>Math.min(...a.offers.map(o=>o.chg||0))-Math.min(...b.offers.map(o=>o.chg||0))),'');
   if(F&&!buy.length&&!good.length&&!recs.some(x=>x.r.length)) h+=`<div class="empty">오늘 ${esc(sty)} 쪽은 눈에 띄는 게 없어요</div>`;
@@ -240,7 +240,7 @@ function renderToday(I0){
 }
 function renderKind(I){
   const cnt=s=>I.filter(i=>!s||i.tags.includes(s)).length;
-  let h=`<h2 id="sec-kind">${dot('var(--navy)')}종류별<small>${won(D.minPrice)} 이상 · 두 매장 전체</small></h2>`;
+  let h=`<h2 id="sec-kind">${dot('var(--ink)')}종류별<small>${won(D.minPrice)} 이상 · 두 매장 전체</small></h2>`;
   h+=`<div class="chips">${['',...D.styles].filter(s=>!s||cnt(s)).map(s=>`<button class="chip ${sty===s?'on':''}" data-sty="${esc(s)}">${s?`<i style="width:7px;height:7px;border-radius:50%;background:var(${SC[s]})"></i>`:''}${esc(s||'전체')}<small>${cnt(s)}</small></button>`).join('')}</div>`;
   h+=`<div class="chips">${['','지금 사라','사도 좋음','관망'].map(c=>`<button class="chip ${sig===c?'on':''}" data-sig="${c}">${c||'모든 신호'}</button>`).join('')}</div>`;
   h+=`<div class="tools"><select id="sort" aria-label="정렬"><option value="rec">추천순</option><option value="low">낮은 가격순</option><option value="high">높은 가격순</option><option value="duty">면세점 대비순</option></select></div>`;
