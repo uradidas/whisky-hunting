@@ -193,7 +193,7 @@ function card(it,mode){
   <div class="sty">${it.tags.map(stTag).join('')}</div>
   <div class="row"><span class="pr">${won(it.price)}</span>${c}<span class="badge b${SIG[it.sig]}">${it.sig}</span>
   ${hitTarget(it)?'<span class="tag" style="border-color:var(--red);color:var(--red)">목표가 도달</span>':''}
-  ${mode==='rec'?`<span class="tag">추천 ${it.recRank}위</span>`:''}${it.isNew?'<span class="tag">NEW</span>':''}${it.urgent?`<span class="tag">재고 ${it.stock}</span>`:''}</div>
+  ${mode==='rec'?`<span class="tag">추천 ${it._rk||it.recRank}위</span>`:''}${it.isNew?'<span class="tag">NEW</span>':''}${it.urgent?`<span class="tag">재고 ${it.stock}</span>`:''}</div>
   ${alt}
   ${mode==='rec'?`<div class="why">${it.recWhy.map(esc).join(' · ')}</div>`:mode==='pair'&&it._pw?`<div class="why">${it._pw.map(esc).join(' · ')}</div>`:it.why.length?`<div class="why">${it.why.map(esc).join(' · ')}</div>`:''}
   <div class="detail">
@@ -218,20 +218,24 @@ const dot=c=>`<i style="background:${c}"></i>`;
 const SORTS={rec:(a,b)=>SIG[a.sig]-SIG[b.sig]||(a.dfDiff??999)-(b.dfDiff??999)||a.price-b.price,
   low:(a,b)=>a.price-b.price, high:(a,b)=>b.price-a.price, duty:(a,b)=>(a.dfDiff??999)-(b.dfDiff??999)};
 
-function renderToday(I){
-  let h=''; const n=k=>D.items.filter(i=>i.sig===k).length;
+function renderToday(I0){
+  let h=''; const cnt=s=>I0.filter(i=>!s||i.tags.includes(s)).length;
+  const I=sty?I0.filter(i=>i.tags.includes(sty)):I0, F=!!sty;
+  const N=Math.max(5,...I0.map(i=>i.recRank||0));
   const hits=I.filter(hitTarget);
   const buy=I.filter(i=>i.sig==='지금 사라'), good=I.filter(i=>i.sig==='사도 좋음');
-  const recs=SHOPS().map((s,k)=>({s,k,r:I.filter(i=>i.recRank&&i.shop===s).sort((a,b)=>a.recRank-b.recRank)}));
+  const recs=SHOPS().map((s,k)=>({s,k,r:I.filter(i=>i.shop===s&&i.rec>0).sort((a,b)=>b.rec-a.rec).slice(0,N).map((x,n)=>(x._rk=n+1,x))}));
   const tile=(id,num,label,color)=>`<button class="stat" data-jump="${id}"><b style="color:${color}">${num}</b><span>${esc(label)}</span></button>`;
   h+=`<div class="stats">${tile('sec-buy',buy.length,'지금 사라','var(--red)')}${tile('sec-good',good.length,'사도 좋음','var(--acc)')}${recs.map(x=>tile('sec-shop'+x.k,x.r.length,TINY(x.s)+' 추천','var(--navy)')).join('')}</div>`;
-  if(hits.length) h+=`<h2>${dot('var(--red)')}관심 목표가 도달</h2>`+list(hits,'');
-  h+=`<h2 id="sec-buy">${dot('var(--red)')}지금 사라<small>면세점보다 쌈 · 1년 최저 · 급락</small></h2>`+list(buy,'오늘은 꼭 살 만한 게 없어요');
-  h+=renderKind(I);
-  h+=`<h2 id="sec-good">${dot('var(--acc)')}사도 좋음<small>면세점과 10% 이내 · 내림세</small></h2>`+list(good.slice(0,40),'없음');
-  recs.forEach(x=>{h+=`<h2 id="sec-shop${x.k}">${dot('var(--navy)')}${esc(HEAD(x.s))} 추천<small>면세점·다른 매장 대비 · 매장 특가 · 평점</small></h2>`+list(x.r,'추천할 만한 게 없어요','rec')});
-  const nw=I.filter(i=>i.isNew&&!i.noRec); if(nw.length) h+=`<h2>${dot('var(--acc)')}새로 올라온 술</h2>`+list(nw,'');
-  const mv=I.filter(anyChg).sort((a,b)=>Math.min(...a.offers.map(o=>o.chg||0))-Math.min(...b.offers.map(o=>o.chg||0))); if(mv.length) h+=`<h2>${dot('var(--blue)')}가격 변동</h2>`+list(mv,'');
+  h+=`<div class="chips">${['',...D.styles].filter(s=>!s||cnt(s)).map(s=>`<button class="chip ${sty===s?'on':''}" data-sty="${esc(s)}">${s?`<i style="width:7px;height:7px;border-radius:50%;background:var(${SC[s]})"></i>`:''}${esc(s||'전체')}<small>${cnt(s)}</small></button>`).join('')}</div>`;
+  const sec=(id,color,title,sub,arr,empty,mode)=>{ if(!arr.length&&(F||!empty)) return ''; return `<h2${id?` id="${id}"`:''}>${dot(color)}${title}${sub?`<small>${sub}</small>`:''}</h2>`+list(arr,empty||'',mode)};
+  h+=sec('','var(--red)','관심 목표가 도달','',hits,'');
+  h+=sec('sec-buy','var(--red)','지금 사라','면세점보다 쌈 · 1년 최저 · 급락',buy,'오늘은 꼭 살 만한 게 없어요');
+  h+=sec('sec-good','var(--acc)','사도 좋음','면세점과 10% 이내 · 내림세',good.slice(0,40),'없음');
+  recs.forEach(x=>{h+=sec('sec-shop'+x.k,'var(--navy)',esc(HEAD(x.s))+' 추천','면세점·다른 매장 대비 · 매장 특가 · 평점',x.r,'추천할 만한 게 없어요','rec')});
+  h+=sec('','var(--acc)','새로 올라온 술','',I.filter(i=>i.isNew&&!i.noRec),'');
+  h+=sec('','var(--blue)','가격 변동','',I.filter(anyChg).sort((a,b)=>Math.min(...a.offers.map(o=>o.chg||0))-Math.min(...b.offers.map(o=>o.chg||0))),'');
+  if(F&&!buy.length&&!good.length&&!recs.some(x=>x.r.length)) h+=`<div class="empty">오늘 ${esc(sty)} 쪽은 눈에 띄는 게 없어요</div>`;
   return h;
 }
 function renderKind(I){
