@@ -16,7 +16,15 @@ html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-sy
 header{position:sticky;top:0;z-index:5;background:var(--card);padding:calc(14px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
 header h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.4px}header h1 b{color:var(--acc)}
 .meta{color:var(--sub);font-size:12px;margin-top:2px}
-.search{margin-top:10px;display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:0 12px}
+.sbox{position:sticky;top:var(--hh,64px);z-index:4;background:var(--bg);padding:10px 12px 6px}
+.hist{margin:4px 12px 0;background:var(--card);border-radius:14px;overflow:hidden}
+.hist .hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 6px;font-weight:800;font-size:15px}
+.hist .hd button,.hist .x{border:0;background:none;color:var(--sub);font:inherit;font-size:12px;cursor:pointer;min-height:36px;padding:0 8px}
+.hist .it{display:flex;align-items:center;border-top:1px solid var(--line)}
+.hist .go{flex:1;text-align:left;border:0;background:none;color:var(--fg);font:inherit;font-size:15px;padding:12px 14px;cursor:pointer;display:flex;align-items:center;gap:10px}
+.hist .go svg{width:16px;height:16px;stroke:var(--sub);fill:none;stroke-width:2;flex:none}
+.hist .x{font-size:18px;width:44px}
+.search{background:var(--card)!important;border:1px solid var(--line);display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:0 12px}
 .search svg{flex:none;width:18px;height:18px;stroke:var(--sub);fill:none;stroke-width:2}
 .search input{border:0;outline:0;background:transparent;color:var(--fg);font-size:16px;width:100%;padding:11px 0}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
@@ -66,7 +74,7 @@ h2 i{width:8px;height:8px;border-radius:50%;display:inline-block;align-self:cent
 .wl input{flex:1;font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .goal{color:var(--red);font-weight:700}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 nav button{border:0;background:none;color:var(--sub);font:inherit;font-size:11px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
 nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--acc);font-weight:700}
@@ -79,7 +87,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.c
 footer{color:var(--sub);font-size:11px;padding:16px;text-align:center}
 </style></head><body><div class="app">
 <header><h1>위스키 <b>노트</b></h1><div class="meta" id="meta">불러오는 중…</div>
-<div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="이름 검색 (영어·띄어쓰기 상관없음)" autocomplete="off" enterkeyhint="search" aria-label="이름 검색"></div></header>
+</header>
 <main id="main"></main>
 <footer id="foot"></footer>
 </div>
@@ -87,6 +95,7 @@ footer{color:var(--sub);font-size:11px;padding:16px;text-align:center}
 <button data-t="today" class="on"><svg viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 3"/></svg>오늘</button>
 <button data-t="kind"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v4l-2 3v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V10l-2-3V3M8 13h8"/></svg>종류</button>
 <button data-t="cmp"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M4 8h6M14 16h6M4 8l3-4 3 4M14 16l3 4 3-4"/></svg>비교</button>
+<button data-t="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색</button>
 <button data-t="watch"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>관심</button>
 </div></nav>
 <script>
@@ -126,7 +135,7 @@ async function initStore(){
   db.collection('watch').onSnapshot(snap=>{
     if(!snap.metadata.fromCache) clearTimeout(t);
     const w={}; snap.docs.forEach(d=>{const x=d.data(); if(x) w[d.id]={...x}}); W=w;
-    if(D && !document.activeElement?.matches('.wl input')) render();
+    if(D && !document.activeElement?.matches('.wl input')) (tab==='search'?updateSearch():render());
   },e=>{clearTimeout(t);store=null;loadLocal();flash('관심목록을 이 기기에만 저장해요');if(D)render()});
 }
 
@@ -254,9 +263,37 @@ async function subscribe(){
     subCode=btoa(JSON.stringify(sub.toJSON())); render();
   }catch(e){flash('알림을 켜지 못했어요: '+(e&&e.message||e))}
 }
+/* ---------- 검색 탭 + 검색 이력 ---------- */
+const LSH='whisky-search-history', CLOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+let qraw='', H=[];
+try{H=JSON.parse(localStorage.getItem(LSH)||'[]')}catch(e){H=[]}
+const saveH=()=>{try{localStorage.setItem(LSH,JSON.stringify(H))}catch(e){}};
+function addHist(s){s=s.trim(); if(s.length<2)return; const k=norm(s); H=[s,...H.filter(x=>norm(x)!==k)].slice(0,15); saveH()}
+function histView(){
+  if(!H.length) return `<div class="empty">찾고 싶은 술 이름을 넣어 보세요.<br>영어·띄어쓰기 상관없이 찾아요. 찾은 이름은 여기 이력으로 남아요.</div>`;
+  return `<div class="hist"><div class="hd">최근 검색<button data-hclear="1">전체 삭제</button></div>${H.map((s,i)=>`<div class="it"><button class="go" data-hgo="${i}">${CLOCK}${esc(s)}</button><button class="x" data-hdel="${i}" aria-label="${esc(s)} 이력 지우기">×</button></div>`).join('')}</div>`;
+}
+let saveT=null;
+function updateSearch(){
+  const box=$('#sres'); if(!box) return;
+  box.innerHTML = q ? renderSearch(D.items.filter(match)) : histView();
+}
+function runSearch(s,save){
+  qraw=s; q=norm(s.trim()); const inp=$('#q'); if(inp&&inp.value!==s) inp.value=s;
+  clearTimeout(saveT); if(save) addHist(s); else if(q) saveT=setTimeout(()=>{ if(D.items.some(match)) addHist(qraw) },1500);
+  updateSearch();
+}
 function render(){
-  const I=D.items.filter(match); let h='';
-  if(q&&tab!=='watch') h=renderSearch(I); else if(tab==='today') h=renderToday(I); else if(tab==='kind') h=renderKind(I); else if(tab==='cmp') h=renderCmp(I); else h=renderWatch();
+  const I=D.items; let h='';
+  if(tab==='search'){
+    $('#main').innerHTML=`<div class="sbox"><div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" value="${esc(qraw)}" placeholder="이름 검색 (영어·띄어쓰기 상관없음)" autocomplete="off" enterkeyhint="search" aria-label="이름 검색"></div></div><div id="sres"></div>`;
+    const inp=$('#q'); let it=null;
+    inp.oninput=()=>{clearTimeout(it);it=setTimeout(()=>runSearch(inp.value,false),150)};
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();runSearch(inp.value,true);inp.blur()}};
+    inp.addEventListener('search',()=>runSearch(inp.value,!!inp.value));
+    updateSearch(); return;
+  }
+  if(tab==='today') h=renderToday(I); else if(tab==='kind') h=renderKind(I); else if(tab==='cmp') h=renderCmp(I); else h=renderWatch();
   $('#main').innerHTML=h;
   const so=$('#sort'); if(so){so.value=sort;so.onchange=()=>{sort=so.value;render()}}
 }
@@ -281,11 +318,15 @@ function boot(d){
 /* ---------- 이벤트 ---------- */
 $('#main').addEventListener('click',e=>{
   const hb=e.target.closest('.heart');
-  if(hb){e.stopPropagation();const t=hb.dataset.top;putWatch(t,W[t]?null:{top:t,name:hb.dataset.name,target:null,memo:'',added:today()});render();return}
+  if(hb){e.stopPropagation();const t=hb.dataset.top;putWatch(t,W[t]?null:{top:t,name:hb.dataset.name,target:null,memo:'',added:today()});hb.classList.toggle('on',!!W[t]);hb.setAttribute('aria-pressed',!!W[t]);return}
   const ch=e.target.closest('[data-sty]'); if(ch){sty=ch.dataset.sty;render();return}
   const cs=e.target.closest('[data-sig]'); if(cs){sig=cs.dataset.sig;render();return}
   const cm=e.target.closest('[data-cmp]'); if(cm){cmp=cm.dataset.cmp;render();return}
   const act=e.target.closest('[data-act]'); if(act){ if(act.dataset.act==='sub') subscribe(); else { const t=$('#subcode'); t.select(); (navigator.clipboard?navigator.clipboard.writeText(subCode):Promise.reject()).then(()=>flash('코드를 복사했어요'),()=>{document.execCommand('copy');flash('코드를 복사했어요')}) } return }
+  const hg=e.target.closest('[data-hgo]'); if(hg){runSearch(H[+hg.dataset.hgo],true);return}
+  const hd=e.target.closest('[data-hdel]'); if(hd){H.splice(+hd.dataset.hdel,1);saveH();updateSearch();return}
+  if(e.target.closest('[data-hclear]')){H=[];saveH();updateSearch();return}
+  if(tab==='search'&&q&&e.target.closest('.card[role=button]')) addHist(qraw);
   const rm=e.target.closest('[data-rm]'); if(rm){putWatch(rm.dataset.rm,null);render();return}
   if(e.target.closest('.detail')||e.target.closest('.wl'))return;
   const c=e.target.closest('.card[role=button]');if(c){c.classList.toggle('open');c.setAttribute('aria-expanded',c.classList.contains('open'))}
@@ -301,9 +342,8 @@ $('#main').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.matches('.wl input')){e.target.blur();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card[role=button]')){e.preventDefault();e.target.click()}
 });
-let qt=null;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{q=norm(e.target.value.trim());window.scrollTo(0,0);render()},150)};
-$('#q').addEventListener('search',()=>{q=norm($('#q').value);render()});
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');tab=b.dataset.t;window.scrollTo(0,0);if(D)render()});
+const setHH=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');setHH();addEventListener('resize',setHH);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');tab=b.dataset.t;window.scrollTo(0,0);if(D){render();if(tab==='search'&&!q)setTimeout(()=>$('#q')&&$('#q').focus(),50)}});
 const INLINE=null;
 if(INLINE) boot(INLINE);
 else fetch('data.json').then(r=>r.json()).then(boot).catch(()=>{$('#meta').textContent='데이터를 불러오지 못했어요'});
