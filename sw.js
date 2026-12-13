@@ -1,5 +1,5 @@
 // 위숙희 사냥🏹 서비스 워커: 오프라인 보기 + 아침 알림
-const CACHE = 'wn-v4';
+const CACHE = 'wn-v5';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
@@ -7,7 +7,9 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.endsWith('__watch__')) return;
-  e.respondWith(fetch(e.request).then(r => {
+  // 화면·앱 정보·가격은 HTTP 캐시를 건너뛰고 늘 새로 받음 (이름·가격이 바로 바뀌게)
+  const fresh = e.request.mode === 'navigate' || /\.(webmanifest|json|html)$|\/$/.test(u.pathname);
+  e.respondWith((fresh ? fetch(u.href, { cache: 'no-cache' }) : fetch(e.request)).then(r => {
     if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); }
     return r;
   }).catch(() => caches.match(e.request)));
