@@ -369,6 +369,7 @@ $('#main').addEventListener('click',e=>{
   const ch=e.target.closest('[data-sty]'); if(ch){sty=ch.dataset.sty;kindN=10;render();return}
   const mo=e.target.closest('[data-more]'); if(mo){kindN+=20;render();return}
   const cg=e.target.closest('[data-pg]'); if(cg){pg=cg.dataset.pg;pm='';$('#pres').innerHTML=pairBody(D.items);return}
+  const cps=e.target.closest('[data-ps]'); if(cps){ps=cps.dataset.ps;$('#pres').innerHTML=pairBody(D.items);return}
   const cpp=e.target.closest('[data-pp]'); if(cpp){pp=+cpp.dataset.pp;$('#pres').innerHTML=pairBody(D.items);return}
   const cpm=e.target.closest('[data-pm]'); if(cpm){pm=cpm.dataset.pm;$('#pres').innerHTML=pairBody(D.items);return}
   const cs=e.target.closest('[data-sig]'); if(cs){sig=cs.dataset.sig;kindN=10;render();return}
@@ -485,10 +486,10 @@ const pairWhy=(m,it)=>{const {hit}=axes(it);const ws=[];for(const k of Object.ke
 function pairList(m,I){
   const val=it=>(it.sig==='지금 사라'?2:it.sig==='사도 좋음'?1:0)+Math.min(it.rec||0,40)/40;
   const [,lo,hi]=PP[pp];
-  return I.filter(i=>!i.noRec&&i.price>=lo&&i.price<=hi).map(i=>({i,s:pairScore(m,i)})).filter(x=>x.s>=3).sort((x,y)=>(y.s+val(y.i))-(x.s+val(x.i))).slice(0,15)
+  return I.filter(i=>!i.noRec&&i.price>=lo&&i.price<=hi&&(!ps||(i.tags||[]).includes(ps))).map(i=>({i,s:pairScore(m,i)})).filter(x=>x.s>=3).sort((x,y)=>(y.s+val(y.i))-(x.s+val(x.i))).slice(0,15)
     .map(x=>{x.i._pw=pairWhy(m,x.i);return x.i});
 }
-let pg='소고기', pm='스테이크', pq='', pp=0;
+let pg='소고기', pm='스테이크', pq='', pp=0, ps='';
 const PP=[['전체',0,1e12],['10만 원 이하',0,100000],['10~20만',100001,200000],['20만 원 이상',200001,1e12]];
 function findMenus(q){const k=norm(q);if(!k)return[];const ns=m=>[m.n,m.g,...m.al].map(norm);
   const strong=PM.filter(m=>ns(m).some(t=>t.includes(k)));return strong.length?strong:PM.filter(m=>ns(m).some(t=>t.length>=2&&k.includes(t)))}
@@ -513,8 +514,9 @@ function pairBody(I){
     h+=`<div class="chips sub">${menus.map(m=>`<button class="chip ${pm===m.n?'on':''}" data-pm="${esc(m.n)}">${esc(m.n)}</button>`).join('')}</div>`;
   }
   h+=`<div class="chips">${PP.map((x,k)=>`<button class="chip ${pp===k?'on':''}" data-pp="${k}">${x[0]}</button>`).join('')}</div>`;
+  h+=`<div class="chips">${['',...D.styles].filter(s=>!s||I.some(i=>!i.noRec&&(i.tags||[]).includes(s))).map(s=>`<button class="chip ${ps===s?'on':''}" data-ps="${esc(s)}">${s?`<i style="width:7px;height:7px;border-radius:50%;background:var(${SC[s]})"></i>`:''}${esc(s||'모든 종류')}</button>`).join('')}</div>`;
   const m=PM.find(x=>x.n===pm), r=pairList(m,I);
-  h+=`<h2>${esc(m.n)}에 어울리는 술<small>${esc(m.why)}</small></h2>`+list(r,'어울리는 술을 못 찾았어요','pair');
+  h+=`<h2>${esc(m.n)}에 어울리는 술<small>${esc(m.why)}</small></h2>`+list(r,ps||pp?'이 조건에 맞는 술이 없어요. 가격대나 종류를 넓혀 보세요':'어울리는 술을 못 찾았어요','pair');
   return h;
 }
 function bindPair(){
