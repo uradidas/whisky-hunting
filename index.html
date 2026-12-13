@@ -334,7 +334,7 @@ function renderSearch(I){
     ${/^https:\/\//.test(s.link)?`<a class="link" href="${esc(s.link)}" target="_blank" rel="noopener">매장 상품 페이지 →</a>`:''}</div></div>`).join('')}</div>`;
   return h;
 }
-function setMeta(){$('#meta').textContent=`${D.date} 업데이트 · ${D.shops.join(' · ')} · 관측 ${D.days}일`}
+function setMeta(){const[y,m,d]=D.date.split('-').map(Number);$('#meta').textContent=`${m}월 ${d}일 업데이트`}
 function boot(d){
   D=d; setMeta();
   $('#foot').innerHTML=`가격 출처: 데일리샷(매장) · 롯데/신라 인터넷면세점<br>${esc(won(D.minPrice))} 미만과 추천 제외 브랜드(${esc((D.noRec||[]).join(', '))})는 추천하지 않아요<br>면세 원화는 롯데 표시 환율 ${esc(D.rate||'–')}원/$ 기준 · 면세 한도 1인 2병(2L, $400)`;
