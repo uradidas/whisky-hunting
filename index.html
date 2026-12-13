@@ -1,0 +1,292 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>위스키 노트</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f2541b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="두 단골 보틀샵의 위스키·꼬냑 가격을 매일 모아 보여 주는 핸드폰용 가격 비교 앱 화면. 오늘 살 만한 술, 피트·쉐리·버번 등 종류별 목록, 두 매장과 면세점 가격 비교, 1년 가격 추이, 하트로 담는 관심목록과 목표가 알림. 흰 바탕에 주황 포인트, 아래 탭 메뉴가 있는 쇼핑 앱 형태.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f5,#0e0e10);--card:light-dark(#fff,#1b1b1e);--fg:light-dark(#18181b,#f2f2f4);--sub:light-dark(#71717a,#a1a1aa);--line:light-dark(#e9e9ec,#2a2a2e);--acc:light-dark(#f2541b,#ff7a45);--acc2:light-dark(#fff1ea,#3a2217);--red:light-dark(#d93025,#ff6b61);--green:light-dark(#15803d,#5fd28e);--blue:light-dark(#2563eb,#7aa7f5);
+--s-peat:light-dark(#57606a,#9aa4ae);--s-sherry:light-dark(#9f1239,#f17a9b);--s-bourbon:light-dark(#b45309,#f5a74a);--s-malt:light-dark(#0f766e,#4fd1c0);--s-blend:light-dark(#6d28d9,#b69cf5);--s-jp:light-dark(#be123c,#ff8aa5);--s-cognac:light-dark(#92400e,#e6a36a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+.app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--card);padding:calc(14px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.4px}header h1 b{color:var(--acc)}
+.meta{color:var(--sub);font-size:12px;margin-top:2px}
+.search{margin-top:10px;display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:0 12px}
+.search svg{flex:none;width:18px;height:18px;stroke:var(--sub);fill:none;stroke-width:2}
+.search input{border:0;outline:0;background:transparent;color:var(--fg);font-size:16px;width:100%;padding:11px 0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:0 14px;height:36px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.chip small{color:var(--sub);font-size:11px}
+.chip.on{background:var(--fg);color:var(--card);border-color:var(--fg)}.chip.on small{color:inherit;opacity:.7}
+.seg{display:grid;grid-template-columns:1fr 1fr;margin:12px 16px 0;background:var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;color:var(--sub);font:inherit;font-size:14px;height:36px;border-radius:8px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--fg);font-weight:700}
+.tools{display:flex;justify-content:flex-end;padding:6px 16px 0}
+.tools select{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px 16px 4px}
+.stat{background:var(--card);border-radius:12px;padding:10px 4px;text-align:center}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--sub)}
+h2{font-size:16px;margin:20px 16px 8px;font-weight:800;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}h2 small{color:var(--sub);font-weight:500;font-size:12px}
+h2 i{width:8px;height:8px;border-radius:50%;display:inline-block;align-self:center}
+.note{margin:10px 16px;background:var(--acc2);border-radius:10px;padding:10px 12px;font-size:13px}
+.list{display:flex;flex-direction:column;gap:8px;padding:0 12px}
+.card{background:var(--card);border-radius:14px;padding:12px;display:flex;gap:12px;cursor:pointer;position:relative}
+.thumb{flex:none;width:72px;height:72px;border-radius:10px;background:var(--bg) center/contain no-repeat;display:grid;place-items:center;font-weight:800;font-size:22px;color:var(--sub)}
+.body{flex:1}.shop{font-size:11px;color:var(--sub);padding-right:34px}
+.nm{font-size:14px;font-weight:600;margin:1px 0 3px;padding-right:30px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.pr{font-size:16px;font-weight:800}
+.chg{font-size:12px;font-weight:700}.up{color:var(--red)}.dn{color:var(--blue)}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px}
+.b0{background:var(--red);color:#fff}.b1{background:var(--green);color:#fff}.b2{background:var(--line);color:var(--sub)}.b3{background:var(--line);color:var(--fg)}
+.tag{font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;border:1px solid var(--acc);color:var(--acc)}
+.sty{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px}
+.st{font-size:11px;color:var(--fg);background:var(--bg);border-radius:999px;padding:1px 8px 1px 6px;display:inline-flex;align-items:center;gap:4px}
+.st i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.why{font-size:12px;color:var(--sub);margin-top:4px}
+.heart{position:absolute;top:6px;right:6px;width:40px;height:40px;border:0;background:none;cursor:pointer;display:grid;place-items:center;color:var(--sub)}
+.heart svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+.heart.on{color:var(--red)}.heart.on svg{fill:currentColor}
+.detail{display:none;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.card.open .detail{display:block}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:13px;margin:0}.kv dt{color:var(--sub)}.kv dd{margin:0;text-align:right;font-weight:600}
+.tn{font-size:13px;margin:6px 0 8px;color:var(--fg)}.tn b{color:var(--sub);font-weight:500;margin-right:4px}
+.chart{width:100%;height:96px;margin:6px 0;display:block}.chart path{fill:none;stroke:var(--acc);stroke-width:2}.chart circle.e{fill:var(--acc)}
+.chart text{font-size:10px;fill:var(--sub)}.chart .hit{fill:transparent}.chart .hit:hover{fill:var(--acc);fill-opacity:.25}
+.link{display:inline-block;margin-top:8px;font-size:13px;color:var(--acc);font-weight:700;text-decoration:none;padding:6px 0}
+.cmp{width:100%;border-collapse:collapse;font-size:13px}.cmp td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}.cmp td.n{text-align:right;white-space:nowrap}
+.win{color:var(--green);font-weight:700}
+.wl{background:var(--card);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.wl .top{display:flex;gap:8px;align-items:flex-start}.wl .top .nm{flex:1;padding-right:0;margin:0}
+.wl .rm{border:0;background:none;color:var(--sub);font:inherit;font-size:12px;cursor:pointer;padding:6px;min-height:32px}
+.wl .now{font-size:13px;color:var(--sub)}.wl .now b{color:var(--fg)}
+.wl label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+.wl input{flex:1;font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.goal{color:var(--red);font-weight:700}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav button{border:0;background:none;color:var(--sub);font:inherit;font-size:11px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--acc);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.card:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.np{margin:12px 12px 0;background:var(--card);border-radius:14px;padding:12px;font-size:13px}
+.np .btn{border:0;background:var(--acc);color:#fff;font:inherit;font-weight:700;border-radius:10px;padding:0 16px;height:42px;cursor:pointer;margin-top:8px}
+.np .btn.sec{background:var(--line);color:var(--fg)}
+.np textarea{width:100%;height:70px;margin-top:8px;font:12px/1.3 monospace;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px}
+.empty{color:var(--sub);text-align:center;padding:30px 16px;font-size:14px}
+footer{color:var(--sub);font-size:11px;padding:16px;text-align:center}
+</style></head><body><div class="app">
+<header><h1>위스키 <b>노트</b></h1><div class="meta" id="meta">불러오는 중…</div>
+<div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="위스키·꼬냑 이름 검색" autocomplete="off" aria-label="이름 검색"></div></header>
+<main id="main"></main>
+<footer id="foot"></footer>
+</div>
+<nav aria-label="화면"><div class="in">
+<button data-t="today" class="on"><svg viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 3"/></svg>오늘</button>
+<button data-t="kind"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v4l-2 3v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V10l-2-3V3M8 13h8"/></svg>종류</button>
+<button data-t="cmp"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M4 8h6M14 16h6M4 8l3-4 3 4M14 16l3 4 3-4"/></svg>비교</button>
+<button data-t="watch"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>관심</button>
+</div></nav>
+<script>
+{
+const MODE='pwa';
+const VAPID='BI7M7QMUSBUSGmAtjCLhGn9T0tpphL68kdIax-8MqlsqWjdmbL8DLrgFTZmErX4X-aGu_WzDWwRZMAc1lvJf4Oo';
+const won=v=>v==null?'–':Number(v).toLocaleString('ko-KR')+'원';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SIG={"지금 사라":0,"사도 좋음":1,"관망":2,"다른 매장이 쌈":3};
+const SC={"피트":"--s-peat","쉐리":"--s-sherry","버번·라이":"--s-bourbon","싱글몰트":"--s-malt","블렌디드":"--s-blend","재패니즈":"--s-jp","꼬냑":"--s-cognac","기타":"--sub"};
+const SHORT=s=>s.replace('캐스크앤뀌베 ','');
+const $=s=>document.querySelector(s);
+const today=()=>new Date().toISOString().slice(0,10);
+let D=null, tab='today', q='', sty='', sig='', sort='rec', cmp='duty';
+let W={}, store=null;          // 관심목록: 제품ID -> {top,name,target,memo,added}
+const ICON_HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+
+/* ---------- 관심목록 저장: 페이지 DB, 없으면 이 기기(localStorage) ---------- */
+const LS='whisky-watch';
+function loadLocal(){try{W=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){W={}} mirror()}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(W))}catch(e){} mirror()}
+function mirror(){ if(MODE==='pwa'&&'caches' in window) caches.open('wn-watch').then(c=>c.put('__watch__',new Response(JSON.stringify(W),{headers:{'content-type':'application/json'}}))).catch(()=>{}) }
+async function putWatch(top,obj){
+  if(obj) W[top]=obj; else delete W[top];
+  if(store){
+    try{ obj? await store.doc('watch/'+top).set(obj) : await store.doc('watch/'+top).delete(); }
+    catch(e){ flash('저장하지 못했어요 ('+(e&&e.code||'오류')+')'); }
+  } else saveLocal();
+}
+function flash(t){$('#meta').textContent=t;setTimeout(()=>D&&setMeta(),3000)}
+async function initStore(){
+  let db=null;
+  try{ db = window.claude&&window.claude.use ? await window.claude.use('db') : null; }catch(e){db=null}
+  if(!db){ loadLocal(); if(D)render(); return; }
+  store=db;
+  const t=setTimeout(()=>flash('관심목록을 아직 불러오지 못했어요'),10000);
+  db.collection('watch').onSnapshot(snap=>{
+    if(!snap.metadata.fromCache) clearTimeout(t);
+    const w={}; snap.docs.forEach(d=>{const x=d.data(); if(x) w[d.id]={...x}}); W=w;
+    if(D && !document.activeElement?.matches('.wl input')) render();
+  },e=>{clearTimeout(t);store=null;loadLocal();flash('관심목록을 이 기기에만 저장해요');if(D)render()});
+}
+
+/* ---------- 그리기 ---------- */
+function chart(h,lo,hi){
+  if(!h||h.length<2) return `<div class="why">가격 이력 ${h?h.length:0}일째예요. 매일 쌓여서 1년 추이가 됩니다.</div>`;
+  const Wd=320,H=96,t0=Date.parse(h[0][0]),t1=Date.parse(h[h.length-1][0]),r=(hi-lo)||1;
+  const X=d=>12+(Date.parse(d)-t0)/((t1-t0)||1)*(Wd-24), Y=p=>H-18-(p-lo)/r*(H-34);
+  const pts=h.map(([d,p])=>[X(d),Y(p),d,p]), last=pts[pts.length-1];
+  const path=pts.map((a,i)=>(i?'L':'M')+a[0].toFixed(1)+','+a[1].toFixed(1)).join(' ');
+  return `<svg class="chart" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="1년 가격 추이 ${won(lo)}~${won(hi)}">
+  <path d="${path}"/><circle class="e" cx="${last[0]}" cy="${last[1]}" r="3.5"/>
+  ${pts.map(a=>`<circle class="hit" cx="${a[0]}" cy="${a[1]}" r="9"><title>${a[2]} · ${won(a[3])}</title></circle>`).join('')}
+  <text x="2" y="10">최고 ${won(hi)}</text><text x="2" y="${H-3}">최저 ${won(lo)}</text>
+  <text x="${Wd-2}" y="${H-3}" text-anchor="end">${h[0][0].slice(5)} ~ ${h[h.length-1][0].slice(5)}</text></svg>`;
+}
+const stTag=s=>`<span class="st"><i style="background:var(${SC[s]||'--sub'})"></i>${esc(s)}</span>`;
+const hitTarget=it=>{const w=W[it.top];return w&&w.target&&it.price<=w.target};
+function card(it){
+  const c=it.chg==null?'':`<span class="chg ${it.chg>0?'up':'dn'}">${it.chg>0?'▲':'▼'}${Math.abs(it.chg)}%</span>`;
+  const df=it.df.map(d=>`<tr><td>${esc(d.shop)} · ${esc(d.name)}${d.soldout?' (품절)':''}</td><td class="n">${won(d.krw)}<br><span class="shop">700ml ${won(d.p700)}</span></td></tr>`).join('');
+  const o=it.other, on=!!W[it.top];
+  const notes=it.notes?`<div class="tn"><b>테이스팅</b>${esc(it.notes)}</div>`:'';
+  return `<div class="card" tabindex="0" role="button" aria-expanded="false">
+  <button class="heart ${on?'on':''}" data-top="${esc(it.top)}" data-name="${esc(it.name)}" aria-pressed="${on}" aria-label="관심목록에 ${on?'빼기':'담기'}">${ICON_HEART}</button>
+  <div class="thumb" style="background-image:url('${esc(it.img)}')">${esc(it.name.replace(/^(더|the)\s+/i,'').replace(/^\[.*?\]\s*/,'').slice(0,1))}</div><div class="body">
+  <div class="shop">${esc(it.shop)}${it.abv?' · '+esc(it.abv):''}</div><div class="nm">${esc(it.name)}</div>
+  <div class="sty">${it.tags.map(stTag).join('')}</div>
+  <div class="row"><span class="pr">${won(it.price)}</span>${c}<span class="badge b${SIG[it.sig]}">${it.sig}</span>
+  ${hitTarget(it)?'<span class="tag" style="border-color:var(--red);color:var(--red)">목표가 도달</span>':''}
+  ${it.isNew?'<span class="tag">NEW</span>':''}${it.urgent?`<span class="tag">재고 ${it.stock}</span>`:''}</div>
+  ${it.why.length?`<div class="why">${it.why.map(esc).join(' · ')}</div>`:''}
+  <div class="detail">${notes}
+   <b style="font-size:13px">1년 추이</b>${chart(it.hist,it.lo,it.hi)}
+   <dl class="kv"><dt>매장가 / 혜택가</dt><dd>${won(it.price)} / ${won(it.benefit)}</dd>
+   <dt>700ml 환산</dt><dd>${won(it.p700)} (${it.vol}ml)</dd>
+   ${o?`<dt>${esc(o.shop)}</dt><dd class="${o.diff>0?'win':''}">${won(o.price)} ${o.diff>0?'(여기가 쌈)':o.diff<0?'(저기가 쌈)':'(같음)'}</dd>`:''}
+   ${it.dfDiff!=null?`<dt>면세점 대비</dt><dd>${it.dfDiff>0?'+':''}${it.dfDiff}%</dd>`:''}</dl>
+   ${df?`<table class="cmp" style="margin-top:6px">${df}</table>`:''}
+   ${/^https:\/\//.test(it.link)?`<a class="link" href="${esc(it.link)}" target="_blank" rel="noopener">매장 상품 페이지 →</a>`:''}
+  </div></div></div>`;
+}
+const match=it=>!q||it.name.toLowerCase().includes(q);
+const list=(arr,empty)=>arr.length?`<div class="list">${arr.map(card).join('')}</div>`:`<div class="empty">${empty}</div>`;
+const dot=c=>`<i style="background:${c}"></i>`;
+const SORTS={rec:(a,b)=>SIG[a.sig]-SIG[b.sig]||(a.dfDiff??999)-(b.dfDiff??999)||a.price-b.price,
+  low:(a,b)=>a.price-b.price, high:(a,b)=>b.price-a.price, duty:(a,b)=>(a.dfDiff??999)-(b.dfDiff??999)};
+
+function renderToday(I){
+  let h=''; const n=k=>D.items.filter(i=>i.sig===k).length;
+  const hits=I.filter(hitTarget);
+  h+=`<div class="stats"><div class="stat"><b style="color:var(--red)">${n('지금 사라')}</b><span>지금 사라</span></div><div class="stat"><b style="color:var(--green)">${n('사도 좋음')}</b><span>사도 좋음</span></div><div class="stat"><b>${D.items.filter(i=>i.isNew).length}</b><span>신상품</span></div><div class="stat"><b>${D.items.filter(i=>i.chg).length}</b><span>가격 변동</span></div></div>`;
+  if(D.firstRun) h+=`<div class="note">첫 수집일이에요. 가격 변동·신상품·1년 최저는 내일부터 계산되고, 오늘은 면세점·두 매장 비교만 반영했어요.</div>`;
+  if(hits.length) h+=`<h2>${dot('var(--red)')}관심 목표가 도달</h2>`+list(hits,'');
+  h+=`<h2>${dot('var(--red)')}지금 사라<small>면세점보다 쌈 · 1년 최저 · 급락</small></h2>`+list(I.filter(i=>i.sig==='지금 사라'),'오늘은 꼭 살 만한 게 없어요');
+  const nw=I.filter(i=>i.isNew&&!i.noRec); if(nw.length) h+=`<h2>${dot('var(--acc)')}새로 올라온 술</h2>`+list(nw,'');
+  const mv=I.filter(i=>i.chg).sort((a,b)=>a.chg-b.chg); if(mv.length) h+=`<h2>${dot('var(--blue)')}가격 변동</h2>`+list(mv,'');
+  h+=`<h2>${dot('var(--green)')}사도 좋음<small>면세점과 10% 이내 · 내림세</small></h2>`+list(I.filter(i=>i.sig==='사도 좋음').slice(0,40),'없음');
+  return h;
+}
+function renderKind(I){
+  const cnt=s=>I.filter(i=>!s||i.tags.includes(s)).length;
+  let h=`<div class="chips">${['',...D.styles].filter(s=>!s||cnt(s)).map(s=>`<button class="chip ${sty===s?'on':''}" data-sty="${esc(s)}">${s?`<i style="width:7px;height:7px;border-radius:50%;background:var(${SC[s]})"></i>`:''}${esc(s||'전체')}<small>${cnt(s)}</small></button>`).join('')}</div>`;
+  h+=`<div class="chips">${['','지금 사라','사도 좋음','관망','다른 매장이 쌈'].map(c=>`<button class="chip ${sig===c?'on':''}" data-sig="${c}">${c||'모든 신호'}</button>`).join('')}</div>`;
+  h+=`<div class="tools"><select id="sort" aria-label="정렬"><option value="rec">추천순</option><option value="low">낮은 가격순</option><option value="high">높은 가격순</option><option value="duty">면세점 대비순</option></select></div>`;
+  const r=I.filter(i=>(!sty||i.tags.includes(sty))&&(!sig||i.sig===sig)).sort(SORTS[sort]);
+  h+=`<h2>${esc(sty||'전체')}<small>${r.length}개${r.length>200?' · 앞 200개':''} · ${won(D.minPrice)} 이상</small></h2>`+list(r.slice(0,200),'해당하는 술이 없어요');
+  return h;
+}
+function renderCmp(I){
+  let h=`<div class="seg" role="tablist"><button class="${cmp==='duty'?'on':''}" data-cmp="duty">면세점과</button><button class="${cmp==='shops'?'on':''}" data-cmp="shops">두 매장끼리</button></div>`;
+  if(cmp==='duty'){
+    const d=I.filter(i=>i.dfDiff!=null).sort((a,b)=>a.dfDiff-b.dfDiff);
+    h+=`<h2>면세점과 비교<small>${d.length}개 · 롯데·신라 · 700ml 환산 · 면세점과 가까운 순</small></h2>`+list(d,'면세점과 이름이 맞는 상품이 없어요');
+  } else {
+    const seen=new Set(), rows=[];
+    I.filter(i=>i.other).sort((a,b)=>Math.abs(b.other.price-b.price)-Math.abs(a.other.price-a.price)).forEach(i=>{if(!seen.has(i.top)){seen.add(i.top);rows.push(i)}});
+    const names=D.shops.map(SHORT);
+    h+=`<h2>두 매장 모두 있는 술<small>${rows.length}개 · 가격 차이 큰 순 · 초록이 더 쌈</small></h2>`;
+    h+=rows.length?`<div class="list"><div class="card" style="cursor:default;display:block"><table class="cmp">${rows.map(i=>{
+      const p={[SHORT(i.shop)]:i.price,[SHORT(i.other.shop)]:i.other.price}, a=p[names[0]], b=p[names[1]];
+      return `<tr><td>${esc(i.name)}<div class="sty">${i.tags.map(stTag).join('')}</div></td><td class="n ${a<b?'win':''}">${esc(names[0])}<br>${won(a)}</td><td class="n ${b<a?'win':''}">${esc(names[1])}<br>${won(b)}</td></tr>`}).join('')}</table></div></div>`:'<div class="empty">겹치는 상품이 없어요</div>';
+  }
+  return h;
+}
+function renderWatch(){
+  const ids=Object.keys(W).sort((a,b)=>(W[b].added||'').localeCompare(W[a].added||''));
+  let h=notifyPanel()+`<h2>관심목록<small>${ids.length}개 · ${store?'이 페이지에 저장 (어느 기기에서나 같음)':'이 핸드폰에 저장'}</small></h2>`;
+  if(!ids.length) return h+`<div class="empty">카드 오른쪽 위 ♡ 를 누르면 여기에 담겨요.<br>목표가를 적어 두면 그 값 이하로 내려온 날 '오늘' 맨 위와 아침 알림에 떠요.</div>`;
+  h+='<div class="list">'+ids.map(id=>{
+    const w=W[id], now=D.items.filter(i=>i.top===id).sort((a,b)=>a.price-b.price), best=now[0];
+    const st=best?`<div class="now">오늘 ${now.map(i=>`${esc(SHORT(i.shop))} <b>${won(i.price)}</b>`).join(' · ')}${best.dfDiff!=null?` · 면세 대비 ${best.dfDiff>0?'+':''}${best.dfDiff}%`:''}</div>`:'<div class="now">오늘 두 매장에 없음 (품절 또는 내림)</div>';
+    const hit=best&&w.target&&best.price<=w.target;
+    return `<div class="wl" data-top="${esc(id)}"><div class="top"><div class="nm">${esc(w.name)}</div><button class="rm" data-rm="${esc(id)}">빼기</button></div>
+    ${best?`<div class="sty">${best.tags.map(stTag).join('')}</div>`:''}${st}
+    ${hit?`<div class="goal">목표가 ${won(w.target)} 도달 — 지금 사라</div>`:''}
+    <label>목표가<input inputmode="numeric" data-f="target" value="${w.target?Number(w.target).toLocaleString('ko-KR'):''}" placeholder="예: 150,000" aria-label="${esc(w.name)} 목표가"></label>
+    <label>메모<input data-f="memo" value="${esc(w.memo||'')}" placeholder="선물용, 한 병 더 등" aria-label="${esc(w.name)} 메모"></label></div>`}).join('')+'</div>';
+  return h;
+}
+/* ---------- 알림 (설치형 웹앱만) ---------- */
+let subCode='';
+function notifyPanel(){
+  if(MODE!=='pwa') return '';
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)) return `<div class="np">이 브라우저는 알림을 지원하지 않아요. 크롬에서 열어 주세요.</div>`;
+  const perm=Notification.permission;
+  if(subCode) return `<div class="np"><b>알림 코드</b> — 아래 코드를 PC 의 Claude 에게 보내 주세요 (카톡 '나에게 보내기' 등). 한 번만 하면 됩니다.<textarea readonly id="subcode">${esc(subCode)}</textarea><button class="btn" data-act="copy">코드 복사</button></div>`;
+  if(perm==='denied') return `<div class="np">알림이 꺼져 있어요. 크롬 설정 → 사이트 설정 → 알림에서 이 앱을 허용해 주세요.</div>`;
+  return `<div class="np"><b>아침 알림</b><br>매일 8시 수집 뒤 '지금 사라'·관심 목표가 도달을 알려 드려요.<br><button class="btn" data-act="sub">${perm==='granted'?'알림 코드 다시 보기':'알림 켜기'}</button></div>`;
+}
+function b64(u){const p='='.repeat((4-u.length%4)%4),s=atob((u+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))}
+async function subscribe(){
+  try{
+    const perm=await Notification.requestPermission(); if(perm!=='granted'){render();return}
+    const reg=await navigator.serviceWorker.ready;
+    const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+    subCode=btoa(JSON.stringify(sub.toJSON())); render();
+  }catch(e){flash('알림을 켜지 못했어요: '+(e&&e.message||e))}
+}
+function render(){
+  const I=D.items.filter(match); let h='';
+  if(tab==='today') h=renderToday(I); else if(tab==='kind') h=renderKind(I); else if(tab==='cmp') h=renderCmp(I); else h=renderWatch();
+  $('#main').innerHTML=h;
+  const so=$('#sort'); if(so){so.value=sort;so.onchange=()=>{sort=so.value;render()}}
+}
+function setMeta(){$('#meta').textContent=`${D.date} 업데이트 · ${D.shops.join(' · ')} · 관측 ${D.days}일`}
+function boot(d){
+  D=d; setMeta();
+  $('#foot').innerHTML=`가격 출처: 데일리샷(매장) · 롯데/신라 인터넷면세점<br>${esc(won(D.minPrice))} 미만과 추천 제외 브랜드(${esc((D.noRec||[]).join(', '))})는 추천하지 않아요<br>면세 원화는 롯데 표시 환율 ${esc(D.rate||'–')}원/$ 기준 · 면세 한도 1인 2병(2L, $400)`;
+  render();
+}
+/* ---------- 이벤트 ---------- */
+$('#main').addEventListener('click',e=>{
+  const hb=e.target.closest('.heart');
+  if(hb){e.stopPropagation();const t=hb.dataset.top;putWatch(t,W[t]?null:{top:t,name:hb.dataset.name,target:null,memo:'',added:today()});render();return}
+  const ch=e.target.closest('[data-sty]'); if(ch){sty=ch.dataset.sty;render();return}
+  const cs=e.target.closest('[data-sig]'); if(cs){sig=cs.dataset.sig;render();return}
+  const cm=e.target.closest('[data-cmp]'); if(cm){cmp=cm.dataset.cmp;render();return}
+  const act=e.target.closest('[data-act]'); if(act){ if(act.dataset.act==='sub') subscribe(); else { const t=$('#subcode'); t.select(); (navigator.clipboard?navigator.clipboard.writeText(subCode):Promise.reject()).then(()=>flash('코드를 복사했어요'),()=>{document.execCommand('copy');flash('코드를 복사했어요')}) } return }
+  const rm=e.target.closest('[data-rm]'); if(rm){putWatch(rm.dataset.rm,null);render();return}
+  if(e.target.closest('.detail')||e.target.closest('.wl'))return;
+  const c=e.target.closest('.card[role=button]');if(c){c.classList.toggle('open');c.setAttribute('aria-expanded',c.classList.contains('open'))}
+});
+$('#main').addEventListener('change',e=>{
+  const inp=e.target.closest('.wl input'); if(!inp)return;
+  const id=inp.closest('.wl').dataset.top, w={...W[id]};
+  if(inp.dataset.f==='target'){const v=parseInt(inp.value.replace(/[^\d]/g,''),10);w.target=v>0?v:null}else w.memo=inp.value.trim().slice(0,100);
+  if(JSON.stringify(w)===JSON.stringify(W[id]))return;
+  putWatch(id,w).then(()=>{if(!document.activeElement?.matches('.wl input'))render()});
+});
+$('#main').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.matches('.wl input')){e.target.blur();return}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card[role=button]')){e.preventDefault();e.target.click()}
+});
+$('#q').oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');tab=b.dataset.t;window.scrollTo(0,0);if(D)render()});
+const INLINE=null;
+if(INLINE) boot(INLINE);
+else fetch('data.json').then(r=>r.json()).then(boot).catch(()=>{$('#meta').textContent='데이터를 불러오지 못했어요'});
+initStore();
+if(MODE==='pwa'&&'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
