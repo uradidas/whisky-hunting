@@ -486,11 +486,14 @@ const pairWhy=(m,it)=>{const {hit}=axes(it);const ws=[];for(const k of Object.ke
 function pairList(m,I){
   const val=it=>(it.sig==='지금 사라'?2:it.sig==='사도 좋음'?1:0)+Math.min(it.rec||0,40)/40;
   const [,lo,hi]=PP[pp];
-  return I.filter(i=>!i.noRec&&i.price>=lo&&i.price<=hi&&(!ps||(i.tags||[]).includes(ps))).map(i=>({i,s:pairScore(m,i)})).filter(x=>x.s>=3).sort((x,y)=>(y.s+val(y.i))-(x.s+val(x.i))).slice(0,15)
-    .map(x=>{x.i._pw=pairWhy(m,x.i);return x.i});
+  const SO={rec:(x,y)=>(y.s+val(y.i))-(x.s+val(x.i)), disc:(x,y)=>disc(y.i).p-disc(x.i).p||(y.s-x.s), low:(x,y)=>x.i.price-y.i.price||(y.s-x.s), high:(x,y)=>y.i.price-x.i.price||(y.s-x.s)};
+  return I.filter(i=>!i.noRec&&i.price>=lo&&i.price<=hi&&(!ps||(i.tags||[]).includes(ps))).map(i=>({i,s:pairScore(m,i)})).filter(x=>x.s>=3).sort(SO[po]).slice(0,20)
+    .map(x=>{const d=disc(x.i);x.i._pw=[...(d.p>=1?[`${d.t} ${Math.round(d.p)}% 쌈`]:[]),...pairWhy(m,x.i)];return x.i});
 }
-let pg='소고기', pm='스테이크', pq='', pp=0, ps='';
-const PP=[['전체',0,1e12],['10만 원 이하',0,100000],['10~20만',100001,200000],['20만 원 이상',200001,1e12]];
+let pg='소고기', pm='스테이크', pq='', pp=0, ps='', po='rec';
+const PP=[['전체',0,1e12],['~10만',0,100000],['10~20만',100001,200000],['20~30만',200001,300000],['30~50만',300001,500000],['50~100만',500001,1000000],['100만~',1000001,1e12]];
+/* 할인율 = 다른 매장·면세점(700ml 환산)·어제 가격 중 가장 많이 싼 정도(%) */
+function disc(it){const c=[];const o=(it.offers||[])[1];if(o&&o.price>it.price)c.push([(o.price-it.price)/o.price*100,'다른 매장보다']);if(it.dfDiff!=null&&it.dfDiff<0)c.push([-it.dfDiff,'면세점보다']);if(it.chg!=null&&it.chg<0)c.push([-it.chg,'어제보다']);c.sort((a,b)=>b[0]-a[0]);return c[0]?{p:c[0][0],t:c[0][1]}:{p:0,t:''}}
 function findMenus(q){const k=norm(q);if(!k)return[];const ns=m=>[m.n,m.g,...m.al].map(norm);
   const strong=PM.filter(m=>ns(m).some(t=>t.includes(k)));return strong.length?strong:PM.filter(m=>ns(m).some(t=>t.length>=2&&k.includes(t)))}
 function renderPair(I){
@@ -515,12 +518,14 @@ function pairBody(I){
   }
   h+=`<div class="chips">${PP.map((x,k)=>`<button class="chip ${pp===k?'on':''}" data-pp="${k}">${x[0]}</button>`).join('')}</div>`;
   h+=`<div class="chips">${['',...D.styles].filter(s=>!s||I.some(i=>!i.noRec&&(i.tags||[]).includes(s))).map(s=>`<button class="chip ${ps===s?'on':''}" data-ps="${esc(s)}">${s?`<i style="width:7px;height:7px;border-radius:50%;background:var(${SC[s]})"></i>`:''}${esc(s||'모든 종류')}</button>`).join('')}</div>`;
+  h+=`<div class="tools"><select id="po" aria-label="정렬">${[['rec','추천순'],['disc','할인율순'],['low','낮은 가격순'],['high','높은 가격순']].map(([v,t])=>`<option value="${v}"${po===v?' selected':''}>${t}</option>`).join('')}</select></div>`;
   const m=PM.find(x=>x.n===pm), r=pairList(m,I);
   h+=`<h2>${esc(m.n)}에 어울리는 술<small>${esc(m.why)}</small></h2>`+list(r,ps||pp?'이 조건에 맞는 술이 없어요. 가격대나 종류를 넓혀 보세요':'어울리는 술을 못 찾았어요','pair');
   return h;
 }
 function bindPair(){
   const inp=$('#pq'); if(!inp) return; let t=null;
+  $('#pres').onchange=e=>{if(e.target.id==='po'){po=e.target.value;$('#pres').innerHTML=pairBody(D.items)}};
   const go=()=>{pq=inp.value.trim();$('#pres').innerHTML=pairBody(D.items)};
   inp.oninput=()=>{clearTimeout(t);t=setTimeout(go,150)};
   inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();inp.blur()}};
