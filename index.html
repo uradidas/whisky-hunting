@@ -31,6 +31,8 @@ header h1 img{width:34px;height:34px;border-radius:9px;background:#fff;flex:none
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:0 14px;height:36px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
 .chip small{color:var(--sub);font-size:11px}
+.chips.wrap{flex-wrap:wrap;overflow:visible}.chips.sub .chip{height:32px;font-size:12.5px;border-style:dashed}.chips.sub .chip.on{border-style:solid}
+.more{display:block;margin:4px 16px 0;width:calc(100% - 32px);height:42px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--acc);font:inherit;font-weight:700;cursor:pointer}
 .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}.chip.on small{color:inherit;opacity:.7}
 .seg{display:grid;grid-template-columns:1fr 1fr;margin:12px 16px 0;background:var(--line);border-radius:10px;padding:3px}
 .seg button{border:0;background:none;color:var(--sub);font:inherit;font-size:14px;height:36px;border-radius:8px;cursor:pointer}
@@ -99,7 +101,7 @@ footer{color:var(--sub);font-size:11px;padding:16px;text-align:center}
 </div>
 <nav aria-label="화면"><div class="in">
 <button data-t="today" class="on"><svg viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 3"/></svg>오늘</button>
-<button data-t="kind"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v4l-2 3v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V10l-2-3V3M8 13h8"/></svg>종류</button>
+<button data-t="pair"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 8h3"/></svg>추천</button>
 <button data-t="cmp"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M4 8h6M14 16h6M4 8l3-4 3 4M14 16l3 4 3-4"/></svg>비교</button>
 <button data-t="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색</button>
 <button data-t="watch"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>관심</button>
@@ -119,7 +121,7 @@ const SHOPS=()=>[...D.shops].sort((a,b)=>(b.includes('보틀즈')-a.includes('�
 function jump(id){const el=document.getElementById(id);if(!el)return;const y0=scrollY,y1=el.getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(el).scrollMarginTop)||0),t0=performance.now(),T=220;const step=t=>{const k=Math.min(1,(t-t0)/T),e=1-Math.pow(1-k,3);scrollTo(0,y0+(y1-y0)*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 const $=s=>document.querySelector(s);
 const today=()=>new Date().toISOString().slice(0,10);
-let D=null, tab='today', q='', sty='', sig='', sort='rec', cmp='duty';
+let D=null, tab='today', q='', sty='', sig='', sort='rec', cmp='duty', kindN=10;
 let W={}, store=null;          // 관심목록: 제품ID -> {top,name,target,memo,added}
 const ICON_HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
 
@@ -145,7 +147,7 @@ async function initStore(){
   db.collection('watch').onSnapshot(snap=>{
     if(!snap.metadata.fromCache) clearTimeout(t);
     const w={}; snap.docs.forEach(d=>{const x=d.data(); if(x) w[d.id]={...x}}); W=w;
-    if(D && !document.activeElement?.matches('.wl input')) (tab==='search'?updateSearch():render());
+    if(D && !document.activeElement?.matches('.wl input')) (tab==='search'?updateSearch():tab==='pair'?0:render());
   },e=>{clearTimeout(t);store=null;loadLocal();flash('관심목록을 이 기기에만 저장해요');if(D)render()});
 }
 
@@ -193,7 +195,7 @@ function card(it,mode){
   ${hitTarget(it)?'<span class="tag" style="border-color:var(--red);color:var(--red)">목표가 도달</span>':''}
   ${mode==='rec'?`<span class="tag">추천 ${it.recRank}위</span>`:''}${it.isNew?'<span class="tag">NEW</span>':''}${it.urgent?`<span class="tag">재고 ${it.stock}</span>`:''}</div>
   ${alt}
-  ${mode==='rec'?`<div class="why">${it.recWhy.map(esc).join(' · ')}</div>`:it.why.length?`<div class="why">${it.why.map(esc).join(' · ')}</div>`:''}
+  ${mode==='rec'?`<div class="why">${it.recWhy.map(esc).join(' · ')}</div>`:mode==='pair'&&it._pw?`<div class="why">${it._pw.map(esc).join(' · ')}</div>`:it.why.length?`<div class="why">${it.why.map(esc).join(' · ')}</div>`:''}
   <div class="detail">
    <b style="font-size:13px">매장별 가격</b>${offerTable(it)}
    <b style="font-size:13px;display:block;margin-top:10px">1년 추이</b>${chart(it.offers)}
@@ -223,9 +225,9 @@ function renderToday(I){
   const recs=SHOPS().map((s,k)=>({s,k,r:I.filter(i=>i.recRank&&i.shop===s).sort((a,b)=>a.recRank-b.recRank)}));
   const tile=(id,num,label,color)=>`<button class="stat" data-jump="${id}"><b style="color:${color}">${num}</b><span>${esc(label)}</span></button>`;
   h+=`<div class="stats">${tile('sec-buy',buy.length,'지금 사라','var(--red)')}${tile('sec-good',good.length,'사도 좋음','var(--acc)')}${recs.map(x=>tile('sec-shop'+x.k,x.r.length,TINY(x.s)+' 추천','var(--navy)')).join('')}</div>`;
-  if(D.firstRun) h+=`<div class="note">첫 수집일이에요. 가격 변동·신상품·1년 최저는 내일부터 계산되고, 오늘은 면세점·두 매장 비교만 반영했어요.</div>`;
   if(hits.length) h+=`<h2>${dot('var(--red)')}관심 목표가 도달</h2>`+list(hits,'');
   h+=`<h2 id="sec-buy">${dot('var(--red)')}지금 사라<small>면세점보다 쌈 · 1년 최저 · 급락</small></h2>`+list(buy,'오늘은 꼭 살 만한 게 없어요');
+  h+=renderKind(I);
   h+=`<h2 id="sec-good">${dot('var(--acc)')}사도 좋음<small>면세점과 10% 이내 · 내림세</small></h2>`+list(good.slice(0,40),'없음');
   recs.forEach(x=>{h+=`<h2 id="sec-shop${x.k}">${dot('var(--navy)')}${esc(HEAD(x.s))} 추천<small>면세점·다른 매장 대비 · 매장 특가 · 평점</small></h2>`+list(x.r,'추천할 만한 게 없어요','rec')});
   const nw=I.filter(i=>i.isNew&&!i.noRec); if(nw.length) h+=`<h2>${dot('var(--acc)')}새로 올라온 술</h2>`+list(nw,'');
@@ -234,11 +236,13 @@ function renderToday(I){
 }
 function renderKind(I){
   const cnt=s=>I.filter(i=>!s||i.tags.includes(s)).length;
-  let h=`<div class="chips">${['',...D.styles].filter(s=>!s||cnt(s)).map(s=>`<button class="chip ${sty===s?'on':''}" data-sty="${esc(s)}">${s?`<i style="width:7px;height:7px;border-radius:50%;background:var(${SC[s]})"></i>`:''}${esc(s||'전체')}<small>${cnt(s)}</small></button>`).join('')}</div>`;
+  let h=`<h2 id="sec-kind">${dot('var(--navy)')}종류별<small>${won(D.minPrice)} 이상 · 두 매장 전체</small></h2>`;
+  h+=`<div class="chips">${['',...D.styles].filter(s=>!s||cnt(s)).map(s=>`<button class="chip ${sty===s?'on':''}" data-sty="${esc(s)}">${s?`<i style="width:7px;height:7px;border-radius:50%;background:var(${SC[s]})"></i>`:''}${esc(s||'전체')}<small>${cnt(s)}</small></button>`).join('')}</div>`;
   h+=`<div class="chips">${['','지금 사라','사도 좋음','관망'].map(c=>`<button class="chip ${sig===c?'on':''}" data-sig="${c}">${c||'모든 신호'}</button>`).join('')}</div>`;
   h+=`<div class="tools"><select id="sort" aria-label="정렬"><option value="rec">추천순</option><option value="low">낮은 가격순</option><option value="high">높은 가격순</option><option value="duty">면세점 대비순</option></select></div>`;
   const r=I.filter(i=>(!sty||i.tags.includes(sty))&&(!sig||i.sig===sig)).sort(SORTS[sort]);
-  h+=`<h2>${esc(sty||'전체')}<small>${r.length}개${r.length>200?' · 앞 200개':''} · ${won(D.minPrice)} 이상</small></h2>`+list(r.slice(0,200),'해당하는 술이 없어요');
+  h+=list(r.slice(0,kindN),'해당하는 술이 없어요');
+  if(r.length>kindN) h+=`<button class="more" data-more="1">더 보기 (${kindN}/${r.length})</button>`;
   return h;
 }
 function renderCmp(I){
@@ -318,7 +322,8 @@ function render(){
     inp.addEventListener('search',()=>runSearch(inp.value,!!inp.value));
     updateSearch(); return;
   }
-  if(tab==='today') h=renderToday(I); else if(tab==='kind') h=renderKind(I); else if(tab==='cmp') h=renderCmp(I); else h=renderWatch();
+  if(tab==='pair'){$('#main').innerHTML=renderPair(I);bindPair();return}
+  if(tab==='today') h=renderToday(I); else if(tab==='cmp') h=renderCmp(I); else h=renderWatch();
   $('#main').innerHTML=h;
   const so=$('#sort'); if(so){so.value=sort;so.onchange=()=>{sort=so.value;render()}}
 }
@@ -345,8 +350,12 @@ $('#main').addEventListener('click',e=>{
   const hb=e.target.closest('.heart');
   if(hb){e.stopPropagation();const t=hb.dataset.top;putWatch(t,W[t]?null:{top:t,name:hb.dataset.name,target:null,memo:'',added:today()});hb.classList.toggle('on',!!W[t]);hb.setAttribute('aria-pressed',!!W[t]);return}
   const jb=e.target.closest('[data-jump]'); if(jb){jump(jb.dataset.jump);return}
-  const ch=e.target.closest('[data-sty]'); if(ch){sty=ch.dataset.sty;render();return}
-  const cs=e.target.closest('[data-sig]'); if(cs){sig=cs.dataset.sig;render();return}
+  const ch=e.target.closest('[data-sty]'); if(ch){sty=ch.dataset.sty;kindN=10;render();return}
+  const mo=e.target.closest('[data-more]'); if(mo){kindN+=20;render();return}
+  const cg=e.target.closest('[data-pg]'); if(cg){pg=cg.dataset.pg;pm='';$('#pres').innerHTML=pairBody(D.items);return}
+  const cpp=e.target.closest('[data-pp]'); if(cpp){pp=+cpp.dataset.pp;$('#pres').innerHTML=pairBody(D.items);return}
+  const cpm=e.target.closest('[data-pm]'); if(cpm){pm=cpm.dataset.pm;$('#pres').innerHTML=pairBody(D.items);return}
+  const cs=e.target.closest('[data-sig]'); if(cs){sig=cs.dataset.sig;kindN=10;render();return}
   const cm=e.target.closest('[data-cmp]'); if(cm){cmp=cm.dataset.cmp;render();return}
   const act=e.target.closest('[data-act]'); if(act){ if(act.dataset.act==='sub') subscribe(); else { const t=$('#subcode'); t.select(); (navigator.clipboard?navigator.clipboard.writeText(subCode):Promise.reject()).then(()=>flash('코드를 복사했어요'),()=>{document.execCommand('copy');flash('코드를 복사했어요')}) } return }
   const hg=e.target.closest('[data-hgo]'); if(hg){runSearch(H[+hg.dataset.hgo],true);return}
@@ -371,6 +380,135 @@ $('#main').addEventListener('keydown',e=>{
 const setHH=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');setHH();addEventListener('resize',setHH);
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');tab=b.dataset.t;window.scrollTo(0,0);if(D){render();if(tab==='search'&&!q)setTimeout(()=>$('#q')&&$('#q').focus(),50)}});
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.closest('.thumb'))t.remove()},true);
+/* ---------- 안주별 추천 (app_template.html 에 그대로 들어감) ----------
+ 맛 축: smoke 스모키·피트 / rich 셰리·건과일·초콜릿 / sweet 바닐라·캐러멜·꿀 / spice 향신료 / light 과일·꽃·가벼움 / sea 짭짤·바다 / nut 견과
+ 근거: GQ Korea·Esquire Korea 위스키 안주 기사, Master of Malt·Whisky Advocate 페어링 글, cognac.fr·Rémy Martin 꼬냑 페어링 */
+const AX={
+ smoke:['스모키','피트','피티','스모크','훈연','베이컨','타르','재','요오드','타바코','모닥불'],
+ rich:['셰리','건포도','말린','자두','무화과','대추야자','다크','초콜릿','코코아','가죽','타닌','흑설탕','당밀','잼','체리','묵직한','풍부한','진한','깊은','에스프레소','커피','모카'],
+ sweet:['바닐라','캐러멜','토피','버터스카치','꿀','벌꿀','코코넛','메이플','퍼지','시럽','설탕','커스터드','마시멜로','달콤한','크림','크리미','브륄레'],
+ spice:['스파이시','향신료','스파이스','후추','흑후추','시나몬','계피','생강','진저','정향','육두구','넛맥','호밀','페퍼','감초'],
+ light:['사과','청사과','배','시트러스','레몬','감귤','꽃','플로럴','복숭아','멜론','섬세한','신선한','가벼운','깔끔한','헤더','허브','과수원','산미','자몽','향긋한','우아한','살구','포도','민트'],
+ sea:['짭짤한','바다','해초','솔티드','미네랄리티','소금','요오드','브라인'],
+ nut:['견과류','아몬드','헤이즐넛','호두','피칸','마지팬','고소한','비스킷','몰트','곡물','토스트']};
+const AXK={smoke:'스모키',rich:'진한 셰리·건과일',sweet:'달콤한 바닐라',spice:'스파이시',light:'산뜻한 과일',sea:'짭짤한 바다향',nut:'고소한 견과'};
+function axes(it){
+  if(it._ax) return it._ax;
+  const words=String(it.notes||'').split(/[,·/]+/).map(w=>w.trim()).filter(Boolean), a={smoke:0,rich:0,sweet:0,spice:0,light:0,sea:0,nut:0}, hit={};
+  for(const k in AX) for(const w of words) if(AX[k].some(x=>w.includes(x))){a[k]++;(hit[k]=hit[k]||[]).includes(w)||hit[k].push(w)}
+  const t=it.tags||[];
+  if(t.includes('피트')) a.smoke+=2; if(t.includes('쉐리')) a.rich+=2;
+  if(t.includes('버번·라이')){a.sweet+=1.5;a.spice+=.5}
+  if(t.includes('재패니즈')||t.includes('아이리시')) a.light+=1;
+  if(t.includes('꼬냑')){a.rich+=1;a.sweet+=1}
+  if(t.includes('블렌디드')) a.light+=.5;
+  for(const k in a) a[k]=Math.min(a[k],4);
+  const abv=parseFloat(String(it.abv||'').replace(/[^\d.].*$/,''))||40;
+  return it._ax={a,hit,abv};
+}
+/* 메뉴: n 이름, g 묶음, al 다른 이름(검색용), w 맛 축 가중치, st 종류 가산점, why 어울리는 이유 */
+const PG=['소고기','돼지고기','닭·오리','양고기','회·해산물','초밥·일식','한식','치즈·햄','디저트·과일','가벼운 안주'];
+const PM=[
+ {n:'스테이크',g:'소고기',al:['등심','안심','립아이','채끝','티본','토마호크','비프'],w:{rich:2,sweet:1,spice:1,smoke:.7},st:{'쉐리':3,'버번·라이':2,'꼬냑':1.5},why:'진한 셰리·오크가 육즙 많은 구운 소고기와'},
+ {n:'소고기 구이',g:'소고기',al:['차돌박이','꽃등심','한우','우설','소구이','특수부위'],w:{smoke:1.2,spice:1,rich:1.2,sweet:.5},st:{'피트':1.5,'쉐리':1.5,'버번·라이':1},why:'숯불 향에는 스모키·스파이시한 위스키가'},
+ {n:'양념갈비',g:'소고기',al:['LA갈비','소갈비','갈비구이','양념소갈비','떡갈비'],w:{sweet:2,rich:1.5,spice:.5},st:{'쉐리':2.5,'버번·라이':2},why:'달큰한 간장 양념에는 단맛 있는 셰리·버번이'},
+ {n:'불고기',g:'소고기',al:['소불고기','언양불고기','바싹불고기'],w:{sweet:2,rich:1,light:.5},st:{'버번·라이':2,'쉐리':1.5,'블렌디드':1},why:'달콤한 양념이 바닐라·캐러멜 풍미와'},
+ {n:'육회',g:'소고기',al:['육사시미','타르타르','육회비빔밥'],w:{light:2,sweet:.7,smoke:-1,rich:-1},st:{'재패니즈':2,'아이리시':1.5,'싱글몰트':1},why:'날고기의 섬세한 맛은 가볍고 산뜻한 위스키가'},
+ {n:'버거',g:'소고기',al:['햄버거','치즈버거','수제버거'],w:{sweet:1.5,spice:1,smoke:.7},st:{'버번·라이':3},why:'그릴 패티엔 달고 스파이시한 버번이'},
+ {n:'삼겹살',g:'돼지고기',al:['오겹살','대패삼겹','통삼겹','돼지구이','항정살','가브리살'],w:{smoke:2,spice:1,sea:.7,sweet:.5},st:{'피트':3,'버번·라이':1},why:'직화 삼겹살의 기름기에는 피트·스파이시한 위스키가 (하이볼도 좋음)'},
+ {n:'목살 구이',g:'돼지고기',al:['목살','돼지목살','숯불목살'],w:{smoke:1.5,sweet:1,spice:1},st:{'피트':2,'버번·라이':1.5},why:'담백한 숯불 목살엔 은은한 스모키함이'},
+ {n:'바비큐 립',g:'돼지고기',al:['폭립','립','풀드포크','바비큐','BBQ','훈제 바비큐'],w:{sweet:2,smoke:1,spice:1},st:{'버번·라이':3,'피트':1},why:'버번의 단맛이 매콤한 소스를, 오크 향이 그릴 풍미를 정리'},
+ {n:'족발',g:'돼지고기',al:['족발','미니족','불족발','오향족발'],w:{sweet:1.2,spice:1.2,rich:1},st:{'쉐리':1.5,'버번·라이':1.5},why:'오향 양념과 젤라틴에는 스파이스·셰리 단맛이'},
+ {n:'보쌈',g:'돼지고기',al:['수육','보쌈김치','돼지수육'],w:{light:1.5,spice:1,sweet:.5,smoke:-.5},st:{'블렌디드':1.5,'아이리시':1.5,'싱글몰트':1},why:'담백한 수육엔 부드럽고 산뜻한 위스키가'},
+ {n:'돈까스',g:'돼지고기',al:['돈카츠','카츠','히레카츠','로스카츠'],w:{light:1.2,sweet:1.2,nut:.7},st:{'버번·라이':1.5,'아이리시':1.5,'재패니즈':1.5},why:'바삭한 튀김옷엔 가볍고 달콤한 위스키를 하이볼로'},
+ {n:'제육볶음',g:'돼지고기',al:['제육','고추장불고기','두루치기'],w:{sweet:2,light:.7,smoke:-.5},st:{'버번·라이':2,'블렌디드':1},why:'매콤달콤한 양념은 버번 단맛이 매운맛을 눌러 줌'},
+ {n:'베이컨',g:'돼지고기',al:['베이컨','판체타'],w:{smoke:2,sweet:1.5},st:{'피트':2,'버번·라이':2},why:'훈제 짠맛엔 피트 또는 메이플 같은 버번 단맛이'},
+ {n:'후라이드 치킨',g:'닭·오리',al:['치킨','통닭','프라이드','후라이드','KFC'],w:{sweet:1.5,spice:1.2,light:.7},st:{'버번·라이':3,'아이리시':1.5,'블렌디드':1},why:'기름진 튀김엔 달고 스파이시한 버번 (하이볼 추천)'},
+ {n:'양념치킨',g:'닭·오리',al:['양념','간장치킨','허니치킨','닭강정'],w:{sweet:2,rich:1,spice:.5},st:{'버번·라이':2,'쉐리':1.5},why:'단짠 양념엔 캐러멜·셰리 단맛이'},
+ {n:'닭꼬치',g:'닭·오리',al:['야키토리','꼬치','닭꼬치','쿠시카츠'],w:{smoke:1,sweet:1,light:1},st:{'재패니즈':2.5,'블렌디드':1},why:'숯불 타레 꼬치엔 부드러운 재패니즈·블렌디드가'},
+ {n:'닭갈비',g:'닭·오리',al:['춘천닭갈비','숯불닭갈비','닭볶음탕','찜닭'],w:{sweet:1.5,spice:1.5},st:{'버번·라이':2},why:'매운 양념엔 단맛 있는 버번이'},
+ {n:'로스트 치킨',g:'닭·오리',al:['통닭구이','오븐치킨','전기구이','삼계탕'],w:{light:1.5,nut:1,sweet:.7},st:{'싱글몰트':1.5,'꼬냑':1,'아이리시':1},why:'담백한 구운 닭엔 몰트·견과 향이'},
+ {n:'오리구이',g:'닭·오리',al:['훈제오리','오리','북경오리','오리주물럭'],w:{rich:2,smoke:1,sweet:1},st:{'쉐리':2,'꼬냑':2},why:'기름진 오리엔 건과일·셰리, 꼬냑이'},
+ {n:'양꼬치',g:'양고기',al:['양꼬치','쯔란','양고기꼬치','양러우촨'],w:{spice:2,smoke:1.2,rich:.5},st:{'버번·라이':2,'피트':1.5},why:'쯔란·향신료엔 라이·스파이시한 위스키가'},
+ {n:'양갈비',g:'양고기',al:['램찹','양갈비구이','숄더랙','양고기'],w:{rich:1.5,smoke:1.5,spice:1},st:{'피트':2,'쉐리':2,'꼬냑':1},why:'양고기 특유의 향엔 피트나 묵직한 셰리가'},
+ {n:'흰살 회',g:'회·해산물',al:['회','사시미','광어','우럭','도미','농어','방어','모둠회','활어'],w:{light:2,sea:1,smoke:-1.5,rich:-1.5},st:{'재패니즈':2,'아이리시':1,'싱글몰트':1},why:'섬세한 생선엔 가볍고 깨끗한 위스키 (센 피트·셰리는 피함)'},
+ {n:'연어',g:'회·해산물',al:['연어회','훈제연어','연어장','사케동','연어스테이크'],w:{smoke:1.5,sea:1,light:1},st:{'피트':2,'싱글몰트':.5},why:'기름진 연어엔 은은한 피트·바다향이'},
+ {n:'생굴',g:'회·해산물',al:['굴','석화','굴구이','오이스터'],w:{sea:2.5,smoke:1.5,light:.5},st:{'피트':3},why:'굴의 염도·미네랄을 바다향 피트 위스키가 키워 줌'},
+ {n:'과메기',g:'회·해산물',al:['과메기','꽁치','청어','고등어','등푸른생선'],w:{smoke:2,sea:1.5},st:{'피트':3},why:'기름지고 짭조름한 생선엔 피트가'},
+ {n:'장어구이',g:'회·해산물',al:['장어','민물장어','우나기','붕장어','양념장어'],w:{sweet:2,rich:1,smoke:1},st:{'쉐리':1.5,'재패니즈':1.5,'버번·라이':1},why:'달큰한 장어 소스엔 단맛 있는 위스키가'},
+ {n:'랍스터·새우',g:'회·해산물',al:['랍스터','새우','대하','킹크랩','대게','게','버터새우','감바스'],w:{sweet:1.2,light:1.2,nut:1},st:{'꼬냑':2,'싱글몰트':1},why:'버터에 구운 갑각류엔 꼬냑·부드러운 몰트가'},
+ {n:'조개구이',g:'회·해산물',al:['조개','관자','가리비','키조개','홍합','전복','해물'],w:{sea:2,light:1,smoke:1},st:{'피트':1.5,'싱글몰트':1},why:'조개의 짠맛엔 바다향 위스키가'},
+ {n:'초밥',g:'초밥·일식',al:['스시','오마카세','니기리','롤','회전초밥'],w:{light:2,sea:1,smoke:-1,rich:-1.5},st:{'재패니즈':3,'아이리시':1,'싱글몰트':1},why:'초밥엔 섬세하고 가벼운 위스키 (재패니즈 하이볼이 무난)'},
+ {n:'튀김',g:'초밥·일식',al:['덴푸라','텐동','새우튀김','가라아게'],w:{light:1.5,sweet:1},st:{'재패니즈':2,'아이리시':1.5,'블렌디드':1},why:'튀김엔 가볍고 깔끔한 위스키를 하이볼로'},
+ {n:'이자카야 꼬치·구이',g:'초밥·일식',al:['이자카야','로바타','시샤모','오코노미야키','야키소바'],w:{smoke:1,sweet:1,light:1},st:{'재패니즈':2.5,'블렌디드':1},why:'짭조름한 일식 안주엔 부드러운 블렌디드·재패니즈가'},
+ {n:'갈비찜',g:'한식',al:['갈비찜','찜갈비','소갈비찜'],w:{rich:2,sweet:1.5},st:{'쉐리':3},why:'간장·설탕 양념의 단짠에는 셰리 캐스크가 무난 (물 몇 방울)'},
+ {n:'매운 음식',g:'한식',al:['김치찌개','떡볶이','마라탕','마라','낙지볶음','쭈꾸미','불닭','매운탕','짬뽕'],w:{sweet:2,light:1,smoke:-1},st:{'버번·라이':2,'블렌디드':1.5},why:'매운맛은 단맛·낮은 도수가 달래 줌 (센 도수는 피함)'},
+ {n:'전·부침개',g:'한식',al:['전','부침개','파전','김치전','동그랑땡','육전'],w:{light:1.5,nut:1},st:{'블렌디드':1.5,'아이리시':1.5},why:'기름진 전엔 부드러운 블렌디드·아이리시가'},
+ {n:'두부 요리',g:'한식',al:['두부','두부김치','두부조림','연두부'],w:{rich:1,light:1,nut:.7},st:{'쉐리':2},why:'담백한 두부엔 셰리 위스키 (마스터 블렌더 추천 조합)'},
+ {n:'숙성 치즈',g:'치즈·햄',al:['체다','고다','콩테','그라나파다노','파르미지아노','치즈'],w:{smoke:1.5,nut:1.2,rich:1},st:{'피트':2,'쉐리':1},why:'단단한 숙성 치즈엔 아일라 피트나 셰리가'},
+ {n:'블루치즈',g:'치즈·햄',al:['고르곤졸라','로크포르','스틸턴','블루'],w:{rich:2,sweet:1.5},st:{'쉐리':2,'꼬냑':1.5},why:'짜고 쿰쿰한 블루치즈엔 단맛 진한 셰리·꼬냑이'},
+ {n:'브리·까망베르',g:'치즈·햄',al:['브리','까망베르','크림치즈','부라타'],w:{light:1.5,nut:1,sweet:.7},st:{'싱글몰트':1,'꼬냑':1,'아이리시':1},why:'부드러운 치즈엔 과일향 가벼운 위스키가'},
+ {n:'하몽·살라미',g:'치즈·햄',al:['하몽','살라미','프로슈토','샤퀴테리','초리조','육포'],w:{sea:1,rich:1.2,spice:1},st:{'꼬냑':2,'쉐리':1.5},why:'짭짤한 생햄엔 VSOP 꼬냑·셰리가'},
+ {n:'푸아그라',g:'치즈·햄',al:['푸아그라','파테','간 요리'],w:{rich:1.5,sweet:1.5},st:{'꼬냑':3},why:'버터리한 푸아그라엔 XO 꼬냑이 대표 조합'},
+ {n:'다크 초콜릿',g:'디저트·과일',al:['초콜릿','카카오','브라우니','가나슈','초코'],w:{rich:2.5,sweet:.5},st:{'쉐리':3,'꼬냑':2},why:'다크 초콜릿엔 셰리 위스키·XO 꼬냑'},
+ {n:'캐러멜·밀크 초콜릿',g:'디저트·과일',al:['캐러멜','밀크초콜릿','쿠키','피칸파이','마카롱'],w:{sweet:2,nut:1},st:{'버번·라이':2.5},why:'달콤한 디저트엔 바닐라·캐러멜 버번이'},
+ {n:'바닐라 아이스크림',g:'디저트·과일',al:['아이스크림','아포가토','젤라또'],w:{sweet:2,rich:.7},st:{'버번·라이':3,'쉐리':1},why:'아이스크림에 버번을 부어 먹어도 좋음'},
+ {n:'곶감·건과일',g:'디저트·과일',al:['곶감','홍시','건포도','무화과','대추','건과일','말린과일'],w:{rich:2,sweet:1},st:{'쉐리':3},why:'차분한 단맛엔 올로로소·PX 셰리 위스키를 니트로'},
+ {n:'과일 타르트',g:'디저트·과일',al:['사과파이','타르트','애플파이','오렌지','과일','크렘브륄레','브륄레'],w:{light:1.2,sweet:1.5,spice:.7},st:{'꼬냑':2,'버번·라이':1},why:'과일 디저트엔 꼬냑·과일향 몰트가'},
+ {n:'티라미수·커피',g:'디저트·과일',al:['티라미수','커피','에스프레소','모카','케이크'],w:{rich:2,sweet:1},st:{'쉐리':2,'꼬냑':1.5},why:'커피 디저트엔 로스팅 향 있는 셰리·꼬냑이'},
+ {n:'견과류',g:'가벼운 안주',al:['견과','땅콩','아몬드','호두','캐슈넛','마른안주','믹스넛'],w:{nut:2,sweet:1},st:{'버번·라이':2,'쉐리':1},why:'호두 같은 쌉쌀한 견과가 캐러멜·바닐라를 끌어냄'},
+ {n:'피자',g:'가벼운 안주',al:['피자','페퍼로니','파스타'],w:{spice:1,sweet:1},st:{'버번·라이':3},why:'페퍼로니 피자엔 달고 스파이시한 버번이 느끼함을 잡음'},
+ {n:'버섯 요리',g:'가벼운 안주',al:['버섯','트러플','버섯구이','리조또'],w:{rich:1,nut:1},st:{'꼬냑':2,'쉐리':1},why:'흙내음 버섯엔 VSOP 꼬냑이'},
+ {n:'감자칩·팝콘',g:'가벼운 안주',al:['감자칩','팝콘','프렌치프라이','감자튀김','나쵸','과자'],w:{sweet:1,light:1},st:{'버번·라이':2,'블렌디드':1.5},why:'짭짤한 스낵엔 가벼운 하이볼이'},
+ {n:'올리브·피클',g:'가벼운 안주',al:['올리브','피클','앤초비'],w:{sea:2,light:1},st:{'피트':1.5,'싱글몰트':1},why:'짠맛·산미엔 바다향 몰트가'}];
+const pairScore=(m,it)=>{const {a,abv}=axes(it);let s=0;for(const k in m.w)s+=m.w[k]*a[k];
+  for(const t in m.st) if((it.tags||[]).includes(t)) s+=m.st[t];
+  if((m.w.light||0)>=1.5&&abv>=55) s-=1.5; if((m.w.light||0)>=1.5&&abv<=46) s+=.5; return s};
+const pairWhy=(m,it)=>{const {hit}=axes(it);const ws=[];for(const k of Object.keys(m.w).filter(k=>m.w[k]>0).sort((x,y)=>m.w[y]-m.w[x]))for(const w of hit[k]||[])if(ws.length<3&&!ws.includes(w))ws.push(w);
+  return ws.length?[`맞는 맛: ${ws.join(', ')}`]:[]};
+function pairList(m,I){
+  const val=it=>(it.sig==='지금 사라'?2:it.sig==='사도 좋음'?1:0)+Math.min(it.rec||0,40)/40;
+  const [,lo,hi]=PP[pp];
+  return I.filter(i=>!i.noRec&&i.price>=lo&&i.price<=hi).map(i=>({i,s:pairScore(m,i)})).filter(x=>x.s>=3).sort((x,y)=>(y.s+val(y.i))-(x.s+val(x.i))).slice(0,15)
+    .map(x=>{x.i._pw=pairWhy(m,x.i);return x.i});
+}
+let pg='소고기', pm='스테이크', pq='', pp=0;
+const PP=[['전체',0,1e12],['10만 원 이하',0,100000],['10~20만',100001,200000],['20만 원 이상',200001,1e12]];
+function findMenus(q){const k=norm(q);if(!k)return[];const ns=m=>[m.n,m.g,...m.al].map(norm);
+  const strong=PM.filter(m=>ns(m).some(t=>t.includes(k)));return strong.length?strong:PM.filter(m=>ns(m).some(t=>t.length>=2&&k.includes(t)))}
+function renderPair(I){
+  let h=`<div class="sbox"><div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pq" type="search" value="${esc(pq)}" placeholder="안주 검색: 삼겹살, 광어, 곶감, 마라탕…" autocomplete="off" enterkeyhint="search" aria-label="안주 검색"></div></div><div id="pres">${pairBody(I)}</div>`;
+  return h;
+}
+function pairBody(I){
+  let h='', menus;
+  if(pq){
+    menus=findMenus(pq);
+    if(!menus.length){
+      const k=norm(pq), r=I.filter(i=>!i.noRec&&norm(i.notes).includes(k)).sort(SORTS.rec).slice(0,30);
+      return `<div class="empty" style="padding:14px 16px 4px">'${esc(pq)}' 은(는) 안주 목록에 없어요. 비슷한 안주 이름으로 찾아보세요.</div>`+
+        (r.length?`<h2>맛 메모에 '${esc(pq)}' 이(가) 있는 술<small>${r.length}개</small></h2>`+list(r,''):'');
+    }
+    if(!menus.some(m=>m.n===pm)) pm=menus[0].n;
+    h+=`<div class="chips">${menus.map(m=>`<button class="chip ${pm===m.n?'on':''}" data-pm="${esc(m.n)}">${esc(m.n)}<small>${esc(m.g)}</small></button>`).join('')}</div>`;
+  } else {
+    h+=`<div class="chips wrap">${PG.map(g=>`<button class="chip ${pg===g?'on':''}" data-pg="${esc(g)}">${esc(g)}</button>`).join('')}</div>`;
+    menus=PM.filter(m=>m.g===pg); if(!menus.some(m=>m.n===pm)) pm=menus[0].n;
+    h+=`<div class="chips sub">${menus.map(m=>`<button class="chip ${pm===m.n?'on':''}" data-pm="${esc(m.n)}">${esc(m.n)}</button>`).join('')}</div>`;
+  }
+  h+=`<div class="chips">${PP.map((x,k)=>`<button class="chip ${pp===k?'on':''}" data-pp="${k}">${x[0]}</button>`).join('')}</div>`;
+  const m=PM.find(x=>x.n===pm), r=pairList(m,I);
+  h+=`<h2>${esc(m.n)}에 어울리는 술<small>${esc(m.why)}</small></h2>`+list(r,'어울리는 술을 못 찾았어요','pair');
+  return h;
+}
+function bindPair(){
+  const inp=$('#pq'); if(!inp) return; let t=null;
+  const go=()=>{pq=inp.value.trim();$('#pres').innerHTML=pairBody(D.items)};
+  inp.oninput=()=>{clearTimeout(t);t=setTimeout(go,150)};
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();inp.blur()}};
+  inp.addEventListener('search',go);
+}
+
 const INLINE=null;
 if(INLINE) boot(INLINE);
 else fetch('data.json').then(r=>r.json()).then(boot).catch(()=>{$('#meta').textContent='데이터를 불러오지 못했어요'});
