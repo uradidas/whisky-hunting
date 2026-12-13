@@ -38,7 +38,8 @@ header h1 img{width:34px;height:34px;border-radius:9px;background:#fff;flex:none
 .tools{display:flex;justify-content:flex-end;padding:6px 16px 0}
 .tools select{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px 16px 4px}
-.stat{background:var(--card);border-radius:12px;padding:10px 4px;text-align:center}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--sub)}
+.stat{background:var(--card);border:0;border-radius:12px;padding:10px 4px;text-align:center;font:inherit;color:var(--fg);cursor:pointer;-webkit-tap-highlight-color:transparent}.stat:active{transform:scale(.96);background:var(--acc2)}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--sub);white-space:nowrap}
+h2[id]{scroll-margin-top:calc(var(--hh,64px) + 6px)}
 h2{font-size:16px;margin:20px 16px 8px;font-weight:800;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}h2 small{color:var(--sub);font-weight:500;font-size:12px}
 h2 i{width:8px;height:8px;border-radius:50%;display:inline-block;align-self:center}
 .note{margin:10px 16px;background:var(--acc2);border-radius:10px;padding:10px 12px;font-size:13px}
@@ -112,6 +113,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const SIG={"지금 사라":0,"사도 좋음":1,"관망":2,"다른 매장이 쌈":3};
 const SC={"피트":"--s-peat","쉐리":"--s-sherry","버번·라이":"--s-bourbon","싱글몰트":"--s-malt","블렌디드":"--s-blend","재패니즈":"--s-jp","아이리시":"--s-irish","꼬냑":"--s-cognac","기타":"--sub"};
 const SHORT=s=>s.replace('캐스크앤뀌베 ','');
+const TINY=s=>s.startsWith('캐스크앤뀌베')?'캐스크':s.split(' ')[0];
+const HEAD=s=>s.startsWith('캐스크앤뀌베')?s.replace('캐스크앤뀌베','캐스크'):s;
+const SHOPS=()=>[...D.shops].sort((a,b)=>(b.includes('보틀즈')-a.includes('보틀즈')));
+function jump(id){const el=document.getElementById(id);if(!el)return;const y0=scrollY,y1=el.getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(el).scrollMarginTop)||0),t0=performance.now(),T=220;const step=t=>{const k=Math.min(1,(t-t0)/T),e=1-Math.pow(1-k,3);scrollTo(0,y0+(y1-y0)*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 const $=s=>document.querySelector(s);
 const today=()=>new Date().toISOString().slice(0,10);
 let D=null, tab='today', q='', sty='', sig='', sort='rec', cmp='duty';
@@ -214,14 +219,17 @@ const SORTS={rec:(a,b)=>SIG[a.sig]-SIG[b.sig]||(a.dfDiff??999)-(b.dfDiff??999)||
 function renderToday(I){
   let h=''; const n=k=>D.items.filter(i=>i.sig===k).length;
   const hits=I.filter(hitTarget);
-  h+=`<div class="stats"><div class="stat"><b style="color:var(--red)">${n('지금 사라')}</b><span>지금 사라</span></div><div class="stat"><b style="color:var(--green)">${n('사도 좋음')}</b><span>사도 좋음</span></div><div class="stat"><b>${D.items.filter(i=>i.isNew).length}</b><span>신상품</span></div><div class="stat"><b>${D.items.filter(anyChg).length}</b><span>가격 변동</span></div></div>`;
+  const buy=I.filter(i=>i.sig==='지금 사라'), good=I.filter(i=>i.sig==='사도 좋음');
+  const recs=SHOPS().map((s,k)=>({s,k,r:I.filter(i=>i.recRank&&i.shop===s).sort((a,b)=>a.recRank-b.recRank)}));
+  const tile=(id,num,label,color)=>`<button class="stat" data-jump="${id}"><b style="color:${color}">${num}</b><span>${esc(label)}</span></button>`;
+  h+=`<div class="stats">${tile('sec-buy',buy.length,'지금 사라','var(--red)')}${tile('sec-good',good.length,'사도 좋음','var(--acc)')}${recs.map(x=>tile('sec-shop'+x.k,x.r.length,TINY(x.s)+' 추천','var(--navy)')).join('')}</div>`;
   if(D.firstRun) h+=`<div class="note">첫 수집일이에요. 가격 변동·신상품·1년 최저는 내일부터 계산되고, 오늘은 면세점·두 매장 비교만 반영했어요.</div>`;
   if(hits.length) h+=`<h2>${dot('var(--red)')}관심 목표가 도달</h2>`+list(hits,'');
-  h+=`<h2>${dot('var(--red)')}지금 사라<small>면세점보다 쌈 · 1년 최저 · 급락</small></h2>`+list(I.filter(i=>i.sig==='지금 사라'),'오늘은 꼭 살 만한 게 없어요');
-  D.shops.forEach(s=>{const r=I.filter(i=>i.recRank&&i.shop===s).sort((a,b)=>a.recRank-b.recRank); h+=`<h2>${dot('var(--acc)')}${esc(SHORT(s))} 추천<small>면세점·다른 매장 대비 · 매장 특가 · 평점</small></h2>`+list(r,'추천할 만한 게 없어요','rec')});
+  h+=`<h2 id="sec-buy">${dot('var(--red)')}지금 사라<small>면세점보다 쌈 · 1년 최저 · 급락</small></h2>`+list(buy,'오늘은 꼭 살 만한 게 없어요');
+  h+=`<h2 id="sec-good">${dot('var(--acc)')}사도 좋음<small>면세점과 10% 이내 · 내림세</small></h2>`+list(good.slice(0,40),'없음');
+  recs.forEach(x=>{h+=`<h2 id="sec-shop${x.k}">${dot('var(--navy)')}${esc(HEAD(x.s))} 추천<small>면세점·다른 매장 대비 · 매장 특가 · 평점</small></h2>`+list(x.r,'추천할 만한 게 없어요','rec')});
   const nw=I.filter(i=>i.isNew&&!i.noRec); if(nw.length) h+=`<h2>${dot('var(--acc)')}새로 올라온 술</h2>`+list(nw,'');
   const mv=I.filter(anyChg).sort((a,b)=>Math.min(...a.offers.map(o=>o.chg||0))-Math.min(...b.offers.map(o=>o.chg||0))); if(mv.length) h+=`<h2>${dot('var(--blue)')}가격 변동</h2>`+list(mv,'');
-  h+=`<h2>${dot('var(--green)')}사도 좋음<small>면세점과 10% 이내 · 내림세</small></h2>`+list(I.filter(i=>i.sig==='사도 좋음').slice(0,40),'없음');
   return h;
 }
 function renderKind(I){
@@ -336,6 +344,7 @@ function boot(d){
 $('#main').addEventListener('click',e=>{
   const hb=e.target.closest('.heart');
   if(hb){e.stopPropagation();const t=hb.dataset.top;putWatch(t,W[t]?null:{top:t,name:hb.dataset.name,target:null,memo:'',added:today()});hb.classList.toggle('on',!!W[t]);hb.setAttribute('aria-pressed',!!W[t]);return}
+  const jb=e.target.closest('[data-jump]'); if(jb){jump(jb.dataset.jump);return}
   const ch=e.target.closest('[data-sty]'); if(ch){sty=ch.dataset.sty;render();return}
   const cs=e.target.closest('[data-sig]'); if(cs){sig=cs.dataset.sig;render();return}
   const cm=e.target.closest('[data-cmp]'); if(cm){cmp=cm.dataset.cmp;render();return}
