@@ -1,5 +1,5 @@
 // 위스키 노트 서비스 워커: 오프라인 보기 + 아침 알림
-const CACHE = 'wn-v2';
+const CACHE = 'wn-v3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
@@ -49,7 +49,7 @@ self.addEventListener('push', e => {
   let p = {};
   try { p = e.data ? e.data.json() : {}; } catch (_) { p = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(compose(p).then(m => self.registration.showNotification(m.title, {
-    body: m.body, icon: 'icon2-192.png', badge: 'badge-96.png', tag: 'whisky-daily', renotify: true,
+    body: m.body, icon: 'icon2-192.png', badge: 'badge-96.png', tag: 'whisky-' + Date.now(), renotify: true, requireInteraction: false, vibrate: [120, 60, 120],
     data: { url: p.url || './' },
   })));
 });
