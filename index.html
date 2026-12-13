@@ -70,6 +70,7 @@ h2 i{width:8px;height:8px;border-radius:50%;display:inline-block;align-self:cent
 .lg{display:flex;gap:12px;font-size:12px;color:var(--sub);margin:-2px 0 4px}.lg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
 .alt{font-size:12px;color:var(--sub);margin-top:2px}.alt .up{font-weight:700}
 .cmp.of td{vertical-align:middle}
+.cmp.of tr.dfr td{background:var(--bg)}.cmp.of tr.dfr.first td{border-top:2px solid var(--line)}.dfwin{color:var(--red)!important;font-weight:700}
 .chart text{font-size:10px;fill:var(--sub)}.chart .hit{fill:transparent}.chart .hit:hover{fill:var(--acc);fill-opacity:.25}
 .link{display:inline-block;margin-top:8px;font-size:13px;color:var(--acc);font-weight:700;text-decoration:none;padding:6px 0}
 .cmp{width:100%;border-collapse:collapse;font-size:13px}.cmp td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}.cmp td.n{text-align:right;white-space:nowrap}
@@ -181,11 +182,18 @@ function offerTable(it){
   return `<table class="cmp of">${it.offers.map((o,k)=>{const d=o.price-best;
     return `<tr><td><b>${esc(SHORT(o.shop))}</b>${o.urgent?` <span class="shop">재고 ${o.stock}</span>`:''}${o.chg?` <span class="chg ${o.chg>0?'up':'dn'}">${o.chg>0?'▲':'▼'}${Math.abs(o.chg)}%</span>`:''}</td>
     <td class="n ${k===0&&cheaper?'win':''}">${won(o.price)}${k>0?`<br><span class="shop">${d>0?'+'+won(d):'같은 값'}</span>`:cheaper?'<br><span class="shop">최저</span>':''}</td>
-    <td class="n">${/^https:\/\//.test(o.link)?`<a class="link" style="margin:0;padding:6px 4px" href="${esc(o.link)}" target="_blank" rel="noopener">보기</a>`:''}</td></tr>`}).join('')}</table>`;
+    <td class="n">${/^https:\/\//.test(o.link)?`<a class="link" style="margin:0;padding:6px 4px" href="${esc(o.link)}" target="_blank" rel="noopener">보기</a>`:''}</td></tr>`}).join('')}${dfRows(it)}</table>`;
+}
+/* 면세점 줄: 표시가 + 700ml 환산, 내 최저(700ml 환산)와 차이 */
+function dfRows(it){
+  if(!it.df||!it.df.length) return `<tr class="dfr"><td colspan="3"><span class="shop">면세점: 이름이 같은 상품 없음 (독립병입·스토어픽 등)</span></td></tr>`;
+  return it.df.map((d,k)=>{const diff=d.p700-it.p700;
+    return `<tr class="dfr${k===0?' first':''}"><td><b>${esc(d.shop)}면세</b><br><span class="shop">${esc(d.name)}</span></td>
+    <td class="n">${won(d.krw)}${d.ml&&d.ml!==700?`<br><span class="shop">700ml ${won(d.p700)}</span>`:''}<br><span class="shop ${diff<0&&!d.soldout?'dfwin':''}">${diff===0?'같은 값':diff>0?'내 최저보다 +'+won(diff):'면세가 '+won(-diff)+' 쌈'}${d.soldout?' (품절)':''}</span></td>
+    <td class="n">${/^https:\/\//.test(d.link||'')?`<a class="link" style="margin:0;padding:6px 4px" href="${esc(d.link)}" target="_blank" rel="noopener">보기</a>`:''}</td></tr>`}).join('');
 }
 function card(it,mode){
   const c=it.chg==null?'':`<span class="chg ${it.chg>0?'up':'dn'}">${it.chg>0?'▲':'▼'}${Math.abs(it.chg)}%</span>`;
-  const df=it.df.map(d=>`<tr><td>${esc(d.shop)} · ${esc(d.name)}${d.soldout?' (품절)':''}</td><td class="n">${won(d.krw)}<br><span class="shop">700ml ${won(d.p700)}</span></td></tr>`).join('');
   const on=!!W[it.top], two=it.offers.length>1, same=two&&it.offers[1].price===it.price;
   const notes=it.notes?`<div class="tn"><b>테이스팅</b>${esc(it.notes)}</div>`:'';
   const where=two?(same?'두 매장 같은 값':`최저 · ${esc(SHORT(it.shop))}`):esc(SHORT(it.shop))+'에만 있음';
@@ -201,12 +209,11 @@ function card(it,mode){
   ${alt}
   ${mode==='rec'?`<div class="why">${it.recWhy.map(esc).join(' · ')}</div>`:mode==='pair'&&it._pw?`<div class="why">${it._pw.map(esc).join(' · ')}</div>`:mode==='watch'&&it._wn?`<div class="why">${it._wn}</div>`:it.why.length?`<div class="why">${it.why.map(esc).join(' · ')}</div>`:''}
   <div class="detail">
-   <b style="font-size:13px">매장별 가격</b>${offerTable(it)}
+   <b style="font-size:13px">매장별 가격 · 면세점</b>${offerTable(it)}
    <b style="font-size:13px;display:block;margin-top:10px">1년 추이</b>${chart(it.offers)}
    ${notes}
    <dl class="kv"><dt>700ml 환산 (최저가)</dt><dd>${won(it.p700)} (${it.vol}ml)</dd>
    ${it.dfDiff!=null?`<dt>면세점 대비</dt><dd>${it.dfDiff>0?'+':''}${it.dfDiff}%</dd>`:''}</dl>
-   ${df?`<b style="font-size:13px;display:block;margin-top:10px">면세점</b><table class="cmp">${df}</table>`:''}
   </div></div></div>`;
 }
 /* ---------- 검색: 띄어쓰기·기호 무시, 영어 이름, 흔한 다른 철자 ---------- */
