@@ -305,7 +305,7 @@ function notifyPanel(){
   const perm=Notification.permission;
   if(subCode) return `<div class="np"><b>알림 코드</b> — 아래 코드를 PC 의 Claude 에게 보내 주세요 (카톡 '나에게 보내기' 등). 한 번만 하면 됩니다.<textarea readonly id="subcode">${esc(subCode)}</textarea><button class="btn" data-act="copy">코드 복사</button></div>`;
   if(perm==='denied') return `<div class="np">알림이 꺼져 있어요. 크롬 설정 → 사이트 설정 → 알림에서 이 앱을 허용해 주세요.</div>`;
-  return `<div class="np"><b>아침 알림</b><br>매일 8시 수집 뒤 '지금 사라'·관심 목표가 도달을 알려 드려요.<br><button class="btn" data-act="sub">${perm==='granted'?'알림 코드 다시 보기':'알림 켜기'}</button></div>`;
+  return `<div class="np"><b>아침 알림</b><br>매일 10시(매장 문 여는 시각) 수집 뒤 '지금 사라'·관심 목표가 도달을 알려 드려요.<br><button class="btn" data-act="sub">${perm==='granted'?'알림 코드 다시 보기':'알림 켜기'}</button></div>`;
 }
 function b64(u){const p='='.repeat((4-u.length%4)%4),s=atob((u+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))}
 async function subscribe(){
